@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --color-ink: #0f0f11;
+  --color-slate-muted: #52525b;
+  --shadow-tile: 0 2px 8px rgba(0, 0, 0, 0.03);
+  --shadow-tile-hover: 0 10px 26px rgba(0, 0, 0, 0.07);
+  --shadow-dock: 0 12px 38px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #0f0f11;
+  }
+}
+
+.kuro-tile {
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-tile);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease;
+}
+
+.kuro-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-tile-hover);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.kuro-tile-dark {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.kuro-tile-dark:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+}
+
+.kuro-dock {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-dock);
+}
+
+.kuro-grid-desktop {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 35px;
+  gap: 16px;
+  grid-auto-flow: dense;
+}
+
+.kuro-grid-mobile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 31px;
+  gap: 14px;
+  grid-auto-flow: dense;
+}
+
+@media (max-width: 1023px) {
+  .kuro-grid-desktop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 32px;
+    gap: 14px;
+  }
+}
+
+@keyframes kuro-location-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.kuro-map-pulse {
+  animation: kuro-location-pulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.maplibregl-ctrl-logo,
+.maplibregl-ctrl-attrib {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kuro-tile,
+  .kuro-tile-dark,
+  .kuro-map-pulse {
+    animation: none;
+    transition: none;
+  }
+}

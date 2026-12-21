@@ -1,0 +1,100 @@
+export type TileType = 'link' | 'photo' | 'map' | 'text' | 'section';
+
+export type TileSize = '1x1' | '2x1' | '1x2' | '2x2' | '4x1';
+
+export type ViewportMode = 'desktop' | 'mobile';
+
+export type PlatformId =
+  | 'x'
+  | 'instagram'
+  | 'github'
+  | 'linkedin'
+  | 'youtube'
+  | 'spotify'
+  | 'dribbble'
+  | 'tiktok'
+  | 'substack'
+  | 'discord'
+  | 'website';
+
+export type NoteTone = 'white' | 'blue' | 'pink' | 'mint' | 'cream' | 'black';
+
+export interface TileLayoutState {
+  size: TileSize;
+  order: number;
+}
+
+export interface TileLayouts {
+  desktop: TileLayoutState;
+  mobile: TileLayoutState;
+}
+
+export interface TileContent {
+  title: string;
+  subtitle?: string;
+  url?: string;
+  platform?: PlatformId;
+  actionLabel?: string;
+  handle?: string;
+  backgroundTint?: string;
+  imageUrl?: string;
+  coverImageUrl?: string;
+  previewImages?: string[];
+  caption?: string;
+  locationLabel?: string;
+  latitude?: number;
+  longitude?: number;
+  zoom?: number;
+  noteTone?: NoteTone;
+}
+
+export interface Tile {
+  id: string;
+  type: TileType;
+  content: TileContent;
+  layouts: TileLayouts;
+}
+
+export interface Profile {
+  handle: string;
+  displayName: string;
+  bio: string;
+  avatarUrl: string;
+  updatedAt: string;
+  ownerId?: string;
+}
+
+export interface ProfileDocument {
+  profile: Profile;
+  tiles: Tile[];
+}
+
+export type AuthProvider = 'google' | 'github' | 'email';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  provider: AuthProvider;
+  handle?: string;
+  createdAt: string;
+}
+
+export interface PlatformMeta {
+  id: PlatformId;
+  label: string;
+  defaultTint: string;
+  iconBg: string;
+  iconColor: string;
+  buttonBg: string;
+  buttonText: string;
+  actionLabel: string;
+  hostLabel: string;
+}
+
+export interface CityPreset {
+  label: string;
+  latitude: number;
+  longitude: number;
+  zoom: number;
+}

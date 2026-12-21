@@ -1,0 +1,767 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Upload, X, MapPin } from 'lucide-react';
+import { NoteTone, PlatformId, Tile, TileSize, TileType } from '../types/kurotiles';
+import { CITY_PRESETS, inspectLinkUrl, PLATFORM_REGISTRY, TINT_SWATCHES } from '../lib/platforms';
+import { sanitizeUrl } from '../lib/validation';
+import { BrandIcon } from './BrandIcon';
+
+interface TileEditorModalProps {
+  open: boolean;
+  mode: 'create' | 'edit';
+  tileType: TileType;
+  initialTile?: Tile | null;
+  onClose: () => void;
+  onSave: (payload: {
+    type: TileType;
+    size: TileSize;
+    content: Tile['content'];
+    existingId?: string;
+  }) => void;
+  onUploadImage: (file: File) => Promise<{ url: string; byteSize: number; mimeType: string }>;
+}
+
+const NOTE_TONES: Array<{ value: NoteTone; label: string; bg: string; ring: string }> = [
+  { value: 'white', label: 'White', bg: '#FFFFFF', ring: 'border-zinc-200' },
+  { value: 'blue', label: 'Ice Blue', bg: '#F0F7FF', ring: 'border-blue-200' },
+  { value: 'pink', label: 'Blush', bg: '#FFF0F5', ring: 'border-pink-200' },
+  { value: 'mint', label: 'Mint', bg: '#F0FDF4', ring: 'border-emerald-200' },
+  { value: 'cream', label: 'Butter', bg: '#FEFCE8', ring: 'border-amber-200' },
+  { value: 'black', label: 'Solid Black', bg: '#111113', ring: 'border-zinc-900' },
+];
+
+const MODAL_TITLES: Record<TileType, string> = {
+  link: 'Link Tile',
+  photo: 'Photo Tile',
+  text: 'Note Tile',
+  map: 'Map Tile',
+  section: 'Section Header',
+};
+
+function defaultSizeForType(type: TileType): TileSize {
+  if (type === 'section') {
+    return '4x1';
+  }
+  if (type === 'map' || type === 'photo') {
+    return '2x1';
+  }
+  if (type === 'text') {
+    return '2x1';
+  }
+  return '1x1';
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  return `${Math.round(bytes / 1024)} KB`;
+}
+
+export function TileEditorModal({
+  open,
+  mode,
+  tileType,
+  initialTile,
+  onClose,
+  onSave,
+  onUploadImage,
+}: TileEditorModalProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [url, setUrl] = useState('');
+  const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+  const [handle, setHandle] = useState('');
+  const [actionLabel, setActionLabel] = useState('');
+  const [platform, setPlatform] = useState<PlatformId>('website');
+  const [tint, setTint] = useState('#FFFFFF');
+  const [hasCustomTint, setHasCustomTint] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
+  const [coverImageUrl, setCoverImageUrl] = useState('');
+  const [caption, setCaption] = useState('');
+  const [locationLabel, setLocationLabel] = useState('Kolkata, India');
+  const [latitude, setLatitude] = useState(22.5726);
+  const [longitude, setLongitude] = useState(88.3639);
+  const [noteTone, setNoteTone] = useState<NoteTone>('white');
+  const [size, setSize] = useState<TileSize>(defaultSizeForType(tileType));
+  const [error, setError] = useState<string | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    setError(null);
+    setUploadStatus(null);
+    if (mode === 'edit' && initialTile) {
+      setUrl(initialTile.content.url || '');
+      setTitle(initialTile.content.title || '');
+      setSubtitle(initialTile.content.subtitle || '');
+      setHandle(initialTile.content.handle || '');
+      setActionLabel(initialTile.content.actionLabel || '');
+      setPlatform(initialTile.content.platform || 'website');
+      setTint(initialTile.content.backgroundTint || '#FFFFFF');
+      setHasCustomTint(Boolean(initialTile.content.backgroundTint));
+      setImageUrl(initialTile.content.imageUrl || '');
+      setCoverImageUrl(initialTile.content.coverImageUrl || '');
+      setCaption(initialTile.content.caption || '');
+      setLocationLabel(initialTile.content.locationLabel || 'Kolkata, India');
+      setLatitude(initialTile.content.latitude ?? 22.5726);
+      setLongitude(initialTile.content.longitude ?? 88.3639);
+      setNoteTone(initialTile.content.noteTone || 'white');
+      setSize(initialTile.layouts.desktop.size);
+      return;
+    }
+    setUrl('');
+    setTitle('');
+    setSubtitle('');
+    setHandle('');
+    setActionLabel('');
+    setPlatform('website');
+    setTint('#FFFFFF');
+    setHasCustomTint(false);
+    setImageUrl('');
+    setCoverImageUrl('');
+    setCaption('');
+    setLocationLabel('Kolkata, India');
+    setLatitude(22.5726);
+    setLongitude(88.3639);
+    setNoteTone('white');
+    setSize(defaultSizeForType(tileType));
+  }, [open, mode, initialTile, tileType]);
+
+  const detected = useMemo(() => inspectLinkUrl(url), [url]);
+
+  function handleUrlChange(nextUrl: string) {
+    setUrl(nextUrl);
+    setError(null);
+    const info = inspectLinkUrl(nextUrl);
+    if (info.cleanUrl) {
+      setPlatform(info.platform);
+      if (!hasCustomTint) {
+        setTint(info.meta.defaultTint);
+      }
+      if (!actionLabel || mode === 'create') {
+        setActionLabel(info.meta.actionLabel);
+      }
+      if (!handle || mode === 'create') {
+        setHandle(info.suggestedHandle);
+      }
+      if (!title || mode === 'create') {
+        setTitle(info.suggestedTitle);
+      }
+    }
+  }
+
+  async function handleImageUpload(file: File, target: 'photo' | 'cover') {
+    setIsUploading(true);
+    setError(null);
+    try {
+      const result = await onUploadImage(file);
+      if (target === 'photo') {
+        setImageUrl(result.url);
+      } else {
+        setCoverImageUrl(result.url);
+      }
+      setUploadStatus(`Optimized ${formatBytes(result.byteSize)} WebP`);
+    } catch {
+      setError('Could not process that image. Please try another file.');
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+
+    if (tileType === 'link') {
+      const safe = sanitizeUrl(url);
+      if (!safe) {
+        setError('Enter a valid https://, http://, or mailto: URL.');
+        return;
+      }
+      const meta = PLATFORM_REGISTRY[platform];
+      onSave({
+        type: 'link',
+        size,
+        existingId: initialTile?.id,
+        content: {
+          title: title.trim() || meta.label,
+          subtitle: subtitle.trim() || undefined,
+          handle: handle.trim() || detected.suggestedHandle || undefined,
+          url: safe,
+          platform,
+          actionLabel: actionLabel.trim() || meta.actionLabel,
+          backgroundTint: tint,
+          coverImageUrl: coverImageUrl || undefined,
+          previewImages: initialTile?.content.previewImages,
+        },
+      });
+      return;
+    }
+
+    if (tileType === 'photo') {
+      if (!imageUrl) {
+        setError('Upload a photo before saving this tile.');
+        return;
+      }
+      onSave({
+        type: 'photo',
+        size,
+        existingId: initialTile?.id,
+        content: {
+          title: caption.trim() || title.trim() || 'Photo',
+          imageUrl,
+          caption: caption.trim() || undefined,
+        },
+      });
+      return;
+    }
+
+    if (tileType === 'map') {
+      if (!locationLabel.trim()) {
+        setError('Enter a city or location label.');
+        return;
+      }
+      onSave({
+        type: 'map',
+        size,
+        existingId: initialTile?.id,
+        content: {
+          title: locationLabel.trim(),
+          locationLabel: locationLabel.trim(),
+          latitude: Number.isFinite(latitude) ? latitude : 22.5726,
+          longitude: Number.isFinite(longitude) ? longitude : 88.3639,
+          zoom: 11,
+        },
+      });
+      return;
+    }
+
+    if (tileType === 'text') {
+      if (!title.trim()) {
+        setError('Write a short note or headline.');
+        return;
+      }
+      const cleanOptionalUrl = url.trim() ? sanitizeUrl(url) : null;
+      if (url.trim() && !cleanOptionalUrl) {
+        setError('Optional link must use https://, http://, or mailto:.');
+        return;
+      }
+      onSave({
+        type: 'text',
+        size,
+        existingId: initialTile?.id,
+        content: {
+          title: title.trim(),
+          subtitle: subtitle.trim() || undefined,
+          url: cleanOptionalUrl || undefined,
+          noteTone,
+        },
+      });
+      return;
+    }
+
+    if (!title.trim()) {
+      setError('Enter a section title.');
+      return;
+    }
+    onSave({
+      type: 'section',
+      size: '4x1',
+      existingId: initialTile?.id,
+      content: { title: title.trim() },
+    });
+  }
+
+  return (
+    <AnimatePresence>
+      {open ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tile-editor-title"
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={onClose}
+            className="absolute inset-0 bg-black/25"
+          />
+
+          <motion.div
+            initial={{ opacity: 0, y: 14, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full max-w-md rounded-3xl bg-white border border-black/8 shadow-2xl overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-zinc-100">
+              <h2 id="tile-editor-title" className="text-[17px] font-bold tracking-[-0.02em] text-zinc-900">
+                {mode === 'create' ? `Add ${MODAL_TITLES[tileType]}` : `Edit ${MODAL_TITLES[tileType]}`}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[78vh] overflow-y-auto">
+              {tileType === 'link' ? (
+                <>
+                  <div>
+                    <label htmlFor="tile-url" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      URL
+                    </label>
+                    <input
+                      id="tile-url"
+                      type="text"
+                      value={url}
+                      onChange={(event) => handleUrlChange(event.target.value)}
+                      placeholder="https://github.com/username"
+                      autoFocus
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                    />
+                    {detected.cleanUrl ? (
+                      <div
+                        style={{ backgroundColor: tint }}
+                        className="mt-2.5 px-3 py-2 rounded-xl border border-black/6 flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            style={{
+                              backgroundColor: PLATFORM_REGISTRY[platform].iconBg,
+                              color: PLATFORM_REGISTRY[platform].iconColor,
+                            }}
+                            className="w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0"
+                          >
+                            <BrandIcon platform={platform} className="w-3.5 h-3.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[12px] font-semibold text-zinc-900 truncate">
+                              Detected {PLATFORM_REGISTRY[platform].label}
+                            </p>
+                            <p className="text-[11px] text-zinc-500 truncate">{detected.displayHost}</p>
+                          </div>
+                        </div>
+                        <span
+                          style={{
+                            backgroundColor: PLATFORM_REGISTRY[platform].buttonBg,
+                            color: PLATFORM_REGISTRY[platform].buttonText,
+                          }}
+                          className="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0"
+                        >
+                          {actionLabel || PLATFORM_REGISTRY[platform].actionLabel}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="tile-title" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                        Title
+                      </label>
+                      <input
+                        id="tile-title"
+                        type="text"
+                        value={title}
+                        onChange={(event) => setTitle(event.target.value)}
+                        placeholder="GitHub"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="tile-action" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                        Button Label
+                      </label>
+                      <input
+                        id="tile-action"
+                        type="text"
+                        value={actionLabel}
+                        onChange={(event) => setActionLabel(event.target.value)}
+                        placeholder="Follow"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="tile-handle" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                        Handle
+                      </label>
+                      <input
+                        id="tile-handle"
+                        type="text"
+                        value={handle}
+                        onChange={(event) => setHandle(event.target.value)}
+                        placeholder="@username"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="tile-subtitle" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                        Subtitle
+                      </label>
+                      <input
+                        id="tile-subtitle"
+                        type="text"
+                        value={subtitle}
+                        onChange={(event) => setSubtitle(event.target.value)}
+                        placeholder="Optional note"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="block text-[12px] font-semibold text-zinc-700 mb-2">
+                      Background Tint
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {TINT_SWATCHES.map((swatch) => (
+                        <button
+                          key={swatch.value}
+                          type="button"
+                          onClick={() => {
+                            setTint(swatch.value);
+                            setHasCustomTint(true);
+                          }}
+                          title={swatch.label}
+                          aria-label={`Set tint ${swatch.label}`}
+                          style={{ backgroundColor: swatch.value }}
+                          className={`w-7 h-7 rounded-full border cursor-pointer transition-transform ${
+                            tint === swatch.value
+                              ? 'border-zinc-900 scale-110 ring-2 ring-zinc-900/15'
+                              : 'border-black/10 hover:scale-105'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[12px] font-semibold text-zinc-700">Cover Image (optional)</span>
+                      {coverImageUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => setCoverImageUrl('')}
+                          className="text-[12px] text-zinc-500 hover:text-zinc-900 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      ) : null}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => coverInputRef.current?.click()}
+                      disabled={isUploading}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-[13px] font-medium text-zinc-700 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Upload className="w-4 h-4" />
+                      <span>{isUploading ? 'Compressing...' : coverImageUrl ? 'Replace cover image' : 'Upload cover image'}</span>
+                    </button>
+                    <input
+                      ref={coverInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = '';
+                        if (file) {
+                          void handleImageUpload(file, 'cover');
+                        }
+                      }}
+                      className="hidden"
+                    />
+                  </div>
+                </>
+              ) : null}
+
+              {tileType === 'photo' ? (
+                <>
+                  <div>
+                    <span className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      Image (auto-converted to WebP)
+                    </span>
+                    {imageUrl ? (
+                      <div className="relative rounded-2xl overflow-hidden border border-black/8 h-48 bg-zinc-100">
+                        <img src={imageUrl} alt="Upload preview" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-zinc-900/85 text-white text-[12px] font-medium hover:bg-zinc-900 transition-colors cursor-pointer"
+                        >
+                          Replace
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploading}
+                        className="w-full h-40 rounded-2xl border-2 border-dashed border-zinc-200 bg-zinc-50 hover:bg-zinc-100 flex flex-col items-center justify-center gap-2 text-zinc-600 transition-colors cursor-pointer"
+                      >
+                        <Upload className="w-5 h-5" />
+                        <span className="text-[13px] font-semibold">
+                          {isUploading ? 'Compressing to WebP...' : 'Choose a photo'}
+                        </span>
+                        <span className="text-[12px] text-zinc-400">Resized to max 1200px</span>
+                      </button>
+                    )}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = '';
+                        if (file) {
+                          void handleImageUpload(file, 'photo');
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    {uploadStatus ? (
+                      <p className="mt-1.5 text-[12px] text-emerald-700 font-medium">{uploadStatus}</p>
+                    ) : null}
+                  </div>
+
+                  <div>
+                    <label htmlFor="photo-caption" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      Floating Caption
+                    </label>
+                    <input
+                      id="photo-caption"
+                      type="text"
+                      value={caption}
+                      onChange={(event) => setCaption(event.target.value)}
+                      placeholder="Morning desk"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                    />
+                  </div>
+                </>
+              ) : null}
+
+              {tileType === 'map' ? (
+                <>
+                  <div>
+                    <label htmlFor="map-label" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      City / Location Label
+                    </label>
+                    <input
+                      id="map-label"
+                      type="text"
+                      value={locationLabel}
+                      onChange={(event) => setLocationLabel(event.target.value)}
+                      placeholder="Kolkata, India"
+                      autoFocus
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <span className="block text-[12px] font-semibold text-zinc-700 mb-2">Quick Presets</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CITY_PRESETS.map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => {
+                            setLocationLabel(preset.label);
+                            setLatitude(preset.latitude);
+                            setLongitude(preset.longitude);
+                          }}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[12px] font-medium border transition-colors cursor-pointer ${
+                            locationLabel === preset.label
+                              ? 'bg-zinc-900 text-white border-zinc-900'
+                              : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
+                          }`}
+                        >
+                          <MapPin className="w-3 h-3" />
+                          <span>{preset.label.split(',')[0]}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="map-lat" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                        Latitude
+                      </label>
+                      <input
+                        id="map-lat"
+                        type="number"
+                        step="0.0001"
+                        value={latitude}
+                        onChange={(event) => setLatitude(Number(event.target.value))}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 tabular-nums focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="map-lng" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                        Longitude
+                      </label>
+                      <input
+                        id="map-lng"
+                        type="number"
+                        step="0.0001"
+                        value={longitude}
+                        onChange={(event) => setLongitude(Number(event.target.value))}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 tabular-nums focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : null}
+
+              {tileType === 'text' ? (
+                <>
+                  <div>
+                    <label htmlFor="note-title" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      Headline / Thought
+                    </label>
+                    <textarea
+                      id="note-title"
+                      rows={2}
+                      value={title}
+                      onChange={(event) => setTitle(event.target.value)}
+                      placeholder="Open to Work"
+                      autoFocus
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 resize-none focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="note-subtitle" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      Subtitle (optional)
+                    </label>
+                    <input
+                      id="note-subtitle"
+                      type="text"
+                      value={subtitle}
+                      onChange={(event) => setSubtitle(event.target.value)}
+                      placeholder="Product design & frontend roles"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="note-url" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      Optional Link
+                    </label>
+                    <input
+                      id="note-url"
+                      type="text"
+                      value={url}
+                      onChange={(event) => setUrl(event.target.value)}
+                      placeholder="mailto:hello@example.com"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <span className="block text-[12px] font-semibold text-zinc-700 mb-2">Card Style</span>
+                    <div className="flex flex-wrap gap-2">
+                      {NOTE_TONES.map((tone) => (
+                        <button
+                          key={tone.value}
+                          type="button"
+                          onClick={() => setNoteTone(tone.value)}
+                          title={tone.label}
+                          aria-label={`Set card style ${tone.label}`}
+                          style={{ backgroundColor: tone.bg }}
+                          className={`w-8 h-8 rounded-full border cursor-pointer transition-transform ${tone.ring} ${
+                            noteTone === tone.value ? 'scale-110 ring-2 ring-zinc-900/25 border-zinc-900' : 'hover:scale-105'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : null}
+
+              {tileType === 'section' ? (
+                <div>
+                  <label htmlFor="section-title" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                    Section Title
+                  </label>
+                  <input
+                    id="section-title"
+                    type="text"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    placeholder="Writings"
+                    autoFocus
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                  />
+                </div>
+              ) : null}
+
+              {tileType !== 'section' ? (
+                <div>
+                  <span className="block text-[12px] font-semibold text-zinc-700 mb-2">Size</span>
+                  <div className="grid grid-cols-4 gap-2">
+                    {(['1x1', '2x1', '1x2', '2x2'] as TileSize[]).map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => setSize(option)}
+                        className={`py-2 rounded-xl text-[13px] font-semibold border transition-colors cursor-pointer ${
+                          size === option
+                            ? 'bg-zinc-900 text-white border-zinc-900'
+                            : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {error ? (
+                <p role="alert" className="text-[13px] font-medium text-rose-600 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-100">
+                  {error}
+                </p>
+              ) : null}
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-full text-[13px] font-semibold text-zinc-600 hover:bg-zinc-100 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUploading}
+                  className="px-5 py-2 rounded-full text-[13px] font-semibold bg-zinc-900 text-white hover:bg-zinc-800 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {mode === 'create' ? 'Add tile' : 'Save changes'}
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      ) : null}
+    </AnimatePresence>
+  );
+}

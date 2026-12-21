@@ -1,0 +1,161 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { Camera, RotateCcw } from 'lucide-react';
+import { Profile, ViewportMode } from '../types/kurotiles';
+
+interface ProfileSidebarProps {
+  profile: Profile;
+  viewport: ViewportMode;
+  isEditMode: boolean;
+  isDemo?: boolean;
+  onUpdateProfile: (patch: Partial<Profile>) => void;
+  onUploadAvatar: (file: File) => Promise<void>;
+  onResetDemo: () => void;
+}
+
+export function ProfileSidebar({
+  profile,
+  viewport,
+  isEditMode,
+  isDemo = false,
+  onUpdateProfile,
+  onUploadAvatar,
+  onResetDemo,
+}: ProfileSidebarProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const isMobileFrame = viewport === 'mobile';
+
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) {
+      return;
+    }
+    setIsUploading(true);
+    try {
+      await onUploadAvatar(file);
+      setAvatarFailed(false);
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  return (
+    <aside
+      className={
+        isMobileFrame
+          ? 'w-full flex flex-col items-start gap-4 mb-6'
+          : 'w-full lg:w-[340px] lg:shrink-0 lg:sticky lg:top-14 self-start flex flex-col items-start'
+      }
+    >
+      <div className="relative group">
+        <button
+          type="button"
+          onClick={() => {
+            if (isEditMode) {
+              fileInputRef.current?.click();
+            }
+          }}
+          disabled={!isEditMode || isUploading}
+          aria-label="Upload profile avatar"
+          className={`relative block rounded-full overflow-hidden bg-zinc-100 border border-black/5 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 ${
+            isMobileFrame ? 'w-[104px] h-[104px]' : 'w-[148px] h-[148px]'
+          } ${isEditMode ? 'cursor-pointer' : 'cursor-default'}`}
+        >
+          {profile.avatarUrl && !avatarFailed ? (
+            <img
+              src={profile.avatarUrl}
+              alt={profile.displayName}
+              referrerPolicy="no-referrer"
+              onError={() => setAvatarFailed(true)}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-zinc-100 text-zinc-700 font-bold text-3xl">
+              {profile.displayName.slice(0, 1).toUpperCase() || 'K'}
+            </div>
+          )}
+
+          {isEditMode ? (
+            <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/45 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-xs font-medium">
+              <Camera className="w-5 h-5" />
+              <span>{isUploading ? 'Saving...' : 'Replace'}</span>
+            </span>
+          ) : null}
+        </button>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+          className="hidden"
+          aria-label="Choose avatar image"
+        />
+      </div>
+
+      <div className={`w-full ${isMobileFrame ? 'mt-0' : 'mt-7'}`}>
+        {isEditMode ? (
+          <input
+            type="text"
+            value={profile.displayName}
+            onChange={(event) => onUpdateProfile({ displayName: event.target.value })}
+            aria-label="Display name"
+            placeholder="Your name"
+            className={`w-full bg-transparent font-extrabold tracking-[-0.035em] text-[#0F0F11] leading-[1.08] rounded-xl -mx-2 px-2 py-1 border border-transparent hover:border-zinc-200 focus:border-zinc-300 focus:bg-zinc-50/70 focus:outline-none transition-colors ${
+              isMobileFrame ? 'text-[30px]' : 'text-[38px]'
+            }`}
+          />
+        ) : (
+          <h1
+            className={`font-extrabold tracking-[-0.035em] text-[#0F0F11] leading-[1.08] text-balance ${
+              isMobileFrame ? 'text-[30px]' : 'text-[38px]'
+            }`}
+          >
+            {profile.displayName || 'Untitled'}
+          </h1>
+        )}
+
+        <div className={isMobileFrame ? 'mt-2' : 'mt-3'}>
+          {isEditMode ? (
+            <textarea
+              value={profile.bio}
+              onChange={(event) => onUpdateProfile({ bio: event.target.value })}
+              aria-label="Profile bio"
+              placeholder="Write a short bio..."
+              rows={4}
+              className="w-full bg-transparent text-[15px] leading-[1.6] text-[#52525B] resize-none rounded-xl -mx-2 px-2 py-1.5 border border-transparent hover:border-zinc-200 focus:border-zinc-300 focus:bg-zinc-50/70 focus:outline-none transition-colors"
+            />
+          ) : (
+            <p className="text-[15px] leading-[1.6] text-[#52525B] whitespace-pre-line max-w-[300px]">
+              {profile.bio}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {!isMobileFrame ? (
+        <div className="mt-8 flex items-center gap-3 text-[12px] text-zinc-400">
+          <span className="font-medium text-zinc-500">kurotiles.app/{profile.handle}</span>
+          {isEditMode && isDemo ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={onResetDemo}
+                className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-800 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset demo</span>
+              </button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </aside>
+  );
+}

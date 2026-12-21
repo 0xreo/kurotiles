@@ -1,0 +1,523 @@
+'use client';
+
+import { useState } from 'react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { ArrowUpRight, Pencil, Trash2, Image as ImageIcon, GripVertical } from 'lucide-react';
+import { NoteTone, Tile, TileSize, ViewportMode } from '../types/kurotiles';
+import { PLATFORM_REGISTRY } from '../lib/platforms';
+import { getEffectiveSize, getGridSpanClasses, RESIZE_OPTIONS } from '../lib/layout';
+import { sanitizeUrl } from '../lib/validation';
+import { BrandIcon } from './BrandIcon';
+import { MapTileContent } from './MapTileContent';
+
+interface TileCardProps {
+  tile: Tile;
+  viewport: ViewportMode;
+  isEditMode: boolean;
+  onResize: (tileId: string, size: TileSize) => void;
+  onEdit: (tile: Tile) => void;
+  onDelete: (tileId: string) => void;
+  onInlineTitleChange: (tileId: string, title: string) => void;
+}
+
+const NOTE_TONE_STYLES: Record<NoteTone, { bg: string; text: string; muted: string; isDark: boolean }> = {
+  white: { bg: '#FFFFFF', text: '#0F0F11', muted: '#52525B', isDark: false },
+  blue: { bg: '#F0F7FF', text: '#0F172A', muted: '#475569', isDark: false },
+  pink: { bg: '#FFF0F5', text: '#18181B', muted: '#52525B', isDark: false },
+  mint: { bg: '#F0FDF4', text: '#052E16', muted: '#166534', isDark: false },
+  cream: { bg: '#FEFCE8', text: '#1C1917', muted: '#57534E', isDark: false },
+  black: { bg: '#111113', text: '#FFFFFF', muted: '#A1A1AA', isDark: true },
+};
+
+function SizeIcon({ size }: { size: TileSize }) {
+  switch (size) {
+    case '1x1':
+      return <span className="block w-2.5 h-2.5 rounded-[2px] border-[1.75px] border-current" aria-hidden="true" />;
+    case '2x1':
+      return <span className="block w-4 h-2 rounded-[2px] border-[1.75px] border-current" aria-hidden="true" />;
+    case '1x2':
+      return <span className="block w-2 h-4 rounded-[2px] border-[1.75px] border-current" aria-hidden="true" />;
+    case '2x2':
+    default:
+      return <span className="block w-3.5 h-3.5 rounded-[2px] border-[1.75px] border-current" aria-hidden="true" />;
+  }
+}
+
+function SafeImage({ src, alt, className }: { src: string; alt: string; className: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div className={`${className} flex items-center justify-center bg-zinc-100 text-zinc-400`}>
+        <ImageIcon className="w-6 h-6" />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={className}
+      draggable={false}
+    />
+  );
+}
+
+export function TileCard({
+  tile,
+  viewport,
+  isEditMode,
+  onResize,
+  onEdit,
+  onDelete,
+  onInlineTitleChange,
+}: TileCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: tile.id,
+    disabled: !isEditMode,
+  });
+
+  const effectiveSize = getEffectiveSize(tile, viewport);
+  const spanClasses = getGridSpanClasses(tile, viewport);
+  const safeHref = tile.content.url ? sanitizeUrl(tile.content.url) : null;
+
+  const sortableStyle = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 40 : undefined,
+    opacity: isDragging ? 0.35 : 1,
+  };
+
+  const renderToolbar = () => {
+    if (!isEditMode) {
+      return null;
+    }
+
+    return (
+      <div
+        className="opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 transition-all duration-150 absolute -bottom-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-0.5 p-0.5 rounded-xl bg-zinc-900 text-white shadow-xl border border-white/10"
+        onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
+      >
+        {tile.type !== 'section' ? (
+          <div className="flex items-center gap-0.5 pr-1 mr-0.5 border-r border-white/15">
+            {RESIZE_OPTIONS.map((size) => {
+              const active = effectiveSize === size;
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => onResize(tile.id, size)}
+                  aria-label={`Resize ${tile.content.title || 'tile'} to ${size}`}
+                  aria-pressed={active}
+                  title={size}
+                  className={`w-[26px] h-[26px] flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                    active ? 'bg-white text-zinc-900' : 'text-zinc-300 hover:bg-white/15 hover:text-white'
+                  }`}
+                >
+                  <SizeIcon size={size} />
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => onEdit(tile)}
+          aria-label={`Edit ${tile.content.title || 'tile'}`}
+          title="Edit"
+          className="w-[26px] h-[26px] flex items-center justify-center rounded-lg text-zinc-300 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(tile.id)}
+          aria-label={`Delete ${tile.content.title || 'tile'}`}
+          title="Delete"
+          className="w-[26px] h-[26px] flex items-center justify-center rounded-lg text-zinc-300 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    );
+  };
+
+  if (tile.type === 'section') {
+    return (
+      <div
+        ref={setNodeRef}
+        style={sortableStyle}
+        className={`${spanClasses} group/tile relative flex items-end pb-1.5 hover:z-30 focus-within:z-30`}
+        data-testid={`tile-${tile.id}`}
+      >
+        <div className="relative flex items-center w-full">
+          {isEditMode ? (
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              aria-label={`Reorder section ${tile.content.title}`}
+              className="hidden sm:flex absolute -left-6 top-1/2 -translate-y-1/2 p-1 rounded-md text-zinc-300 hover:text-zinc-700 cursor-grab active:cursor-grabbing opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0"
+            >
+              <GripVertical className="w-4 h-4" />
+            </button>
+          ) : null}
+
+          {isEditMode ? (
+            <input
+              type="text"
+              value={tile.content.title}
+              onChange={(event) => onInlineTitleChange(tile.id, event.target.value)}
+              aria-label={`Section title ${tile.content.title}`}
+              placeholder="Section title"
+              className="w-full bg-transparent text-[19px] font-bold tracking-[-0.025em] text-[#0F0F11] rounded-lg px-1.5 py-0.5 -mx-1.5 border border-transparent hover:border-zinc-200 focus:border-zinc-300 focus:bg-zinc-50 focus:outline-none transition-colors"
+            />
+          ) : (
+            <h2 className="text-[19px] font-bold tracking-[-0.025em] text-[#0F0F11] truncate">
+              {tile.content.title}
+            </h2>
+          )}
+        </div>
+
+        {isEditMode ? (
+          <div
+            className="opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 transition-opacity absolute right-0 bottom-1.5 flex items-center gap-0.5 p-1 rounded-xl bg-zinc-900 text-white shadow-lg"
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => onDelete(tile.id)}
+              aria-label={`Delete section ${tile.content.title}`}
+              title="Delete section"
+              className="w-6 h-6 flex items-center justify-center rounded-lg text-zinc-300 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  const dragProps = isEditMode ? { ...attributes, ...listeners } : {};
+
+  const wrapInteractiveCard = (body: React.ReactNode, customBg?: string, isDarkCard = false) => {
+    const className = `w-full h-full rounded-[24px] overflow-hidden relative ${
+      isDarkCard ? 'kuro-tile-dark' : 'kuro-tile'
+    } ${isEditMode ? 'cursor-grab active:cursor-grabbing' : safeHref ? 'cursor-pointer' : ''}`;
+
+    if (!isEditMode && safeHref) {
+      return (
+        <a
+          href={safeHref}
+          target={safeHref.startsWith('mailto:') ? undefined : '_blank'}
+          rel={safeHref.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+          style={customBg ? { backgroundColor: customBg } : undefined}
+          className={`${className} block focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2`}
+        >
+          {body}
+        </a>
+      );
+    }
+
+    return (
+      <div
+        {...dragProps}
+        style={customBg ? { backgroundColor: customBg } : undefined}
+        className={className}
+      >
+        {body}
+      </div>
+    );
+  };
+
+  if (tile.type === 'photo') {
+    const body = (
+      <>
+        <SafeImage
+          src={tile.content.imageUrl || ''}
+          alt={tile.content.caption || tile.content.title || 'Photo tile'}
+          className="w-full h-full object-cover"
+        />
+        {tile.content.caption ? (
+          <div className="absolute bottom-3 left-3 right-3 pointer-events-none flex">
+            <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/88 backdrop-blur-md text-[12px] font-semibold text-zinc-900 shadow-sm border border-black/5 truncate max-w-full">
+              {tile.content.caption}
+            </span>
+          </div>
+        ) : null}
+      </>
+    );
+
+    return (
+      <div
+        ref={setNodeRef}
+        style={sortableStyle}
+        className={`${spanClasses} group/tile relative hover:z-30 focus-within:z-30`}
+        data-testid={`tile-${tile.id}`}
+        data-size={effectiveSize}
+      >
+        {wrapInteractiveCard(body, '#F4F4F5')}
+        {renderToolbar()}
+      </div>
+    );
+  }
+
+  if (tile.type === 'map') {
+    const body = (
+      <MapTileContent
+        label={tile.content.locationLabel || tile.content.title || 'Kolkata, India'}
+        latitude={tile.content.latitude ?? 22.5726}
+        longitude={tile.content.longitude ?? 88.3639}
+        zoom={tile.content.zoom ?? 11}
+      />
+    );
+
+    return (
+      <div
+        ref={setNodeRef}
+        style={sortableStyle}
+        className={`${spanClasses} group/tile relative hover:z-30 focus-within:z-30`}
+        data-testid={`tile-${tile.id}`}
+        data-size={effectiveSize}
+      >
+        {wrapInteractiveCard(body, '#EDF4EA')}
+        {renderToolbar()}
+      </div>
+    );
+  }
+
+  if (tile.type === 'text') {
+    const tone = tile.content.noteTone || 'white';
+    const palette = NOTE_TONE_STYLES[tone];
+    const isWide = effectiveSize === '2x1' || effectiveSize === '4x1';
+
+    const body = (
+      <div
+        className={`w-full h-full p-5 flex ${
+          isWide && palette.isDark
+            ? 'items-center justify-between gap-4'
+            : 'flex-col justify-between'
+        }`}
+      >
+        <div className={isWide && palette.isDark ? 'min-w-0 flex-1' : 'min-w-0'}>
+          <p
+            style={{ color: palette.text }}
+            className={`font-bold tracking-[-0.025em] leading-[1.2] text-balance ${
+              effectiveSize === '2x2'
+                ? 'text-[26px]'
+                : isWide
+                  ? 'text-[21px]'
+                  : 'text-[16px]'
+            }`}
+          >
+            {tile.content.title}
+          </p>
+          {tile.content.subtitle ? (
+            <p
+              style={{ color: palette.muted }}
+              className={`mt-1.5 leading-[1.45] ${
+                effectiveSize === '1x1' ? 'text-[12px] line-clamp-2' : 'text-[13.5px] line-clamp-2'
+              }`}
+            >
+              {tile.content.subtitle}
+            </p>
+          ) : null}
+        </div>
+
+        {safeHref ? (
+          <div className={isWide && palette.isDark ? 'shrink-0' : 'flex justify-end'}>
+            <span
+              className={`w-9 h-9 rounded-full inline-flex items-center justify-center border ${
+                palette.isDark
+                  ? 'border-white/25 text-white bg-white/5'
+                  : 'border-black/10 text-zinc-700 bg-black/[0.03]'
+              }`}
+            >
+              <ArrowUpRight className="w-4 h-4" />
+            </span>
+          </div>
+        ) : null}
+      </div>
+    );
+
+    return (
+      <div
+        ref={setNodeRef}
+        style={sortableStyle}
+        className={`${spanClasses} group/tile relative hover:z-30 focus-within:z-30`}
+        data-testid={`tile-${tile.id}`}
+        data-size={effectiveSize}
+      >
+        {wrapInteractiveCard(body, palette.bg, palette.isDark)}
+        {renderToolbar()}
+      </div>
+    );
+  }
+
+  const platformId = tile.content.platform || 'website';
+  const meta = PLATFORM_REGISTRY[platformId];
+  const cardTint = tile.content.backgroundTint || meta.defaultTint;
+  const actionLabel = tile.content.actionLabel || meta.actionLabel;
+  const previewImages = tile.content.previewImages?.filter(Boolean) || [];
+  const coverImage = tile.content.coverImageUrl;
+
+  const badge = (
+    <span
+      style={{ backgroundColor: meta.iconBg, color: meta.iconColor }}
+      className="w-10 h-10 rounded-[12px] inline-flex items-center justify-center shadow-xs shrink-0"
+    >
+      <BrandIcon platform={platformId} className="w-5 h-5" />
+    </span>
+  );
+
+  const actionButton = (
+    <span
+      style={{ backgroundColor: meta.buttonBg, color: meta.buttonText }}
+      className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-[12px] font-semibold leading-none whitespace-nowrap shrink-0 shadow-xs"
+    >
+      {actionLabel}
+    </span>
+  );
+
+  let linkBody: React.ReactNode;
+
+  if (effectiveSize === '2x2' && coverImage) {
+    linkBody = (
+      <div className="w-full h-full p-5 flex flex-col justify-between gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            {badge}
+            <div className="min-w-0 pt-0.5">
+              <p className="text-[17px] font-bold tracking-[-0.02em] text-[#0F0F11] leading-tight truncate">
+                {tile.content.title}
+              </p>
+              <p className="mt-1 text-[13px] text-[#52525B] line-clamp-2 leading-[1.4]">
+                {tile.content.subtitle || tile.content.handle || meta.hostLabel}
+              </p>
+            </div>
+          </div>
+          {actionButton}
+        </div>
+
+        <div className="flex-1 min-h-0 rounded-[16px] overflow-hidden border border-black/5 bg-white">
+          <SafeImage src={coverImage} alt={tile.content.title} className="w-full h-full object-cover" />
+        </div>
+      </div>
+    );
+  } else if (effectiveSize === '1x2') {
+    linkBody = (
+      <div className="w-full h-full p-4 flex flex-col justify-between gap-3">
+        <div className="flex flex-col items-start gap-2.5 min-w-0">
+          {badge}
+          <div className="min-w-0 w-full">
+            <p className="text-[14px] font-bold tracking-[-0.015em] text-[#0F0F11] leading-snug truncate">
+              {tile.content.title}
+            </p>
+            <p className="mt-0.5 text-[12px] text-[#52525B] truncate">
+              {tile.content.handle || tile.content.subtitle || meta.hostLabel}
+            </p>
+          </div>
+          {actionButton}
+        </div>
+
+        {previewImages.length > 0 ? (
+          <div className="grid grid-cols-2 gap-1.5 w-full mt-auto pt-1">
+            {previewImages.slice(0, 4).map((src, index) => (
+              <div
+                key={`${tile.id}-img-${index}`}
+                className="aspect-square rounded-[10px] overflow-hidden bg-white border border-black/5"
+              >
+                <SafeImage src={src} alt={`${tile.content.title} preview ${index + 1}`} className="w-full h-full object-cover" />
+              </div>
+            ))}
+          </div>
+        ) : coverImage ? (
+          <div className="w-full h-36 rounded-[14px] overflow-hidden bg-white border border-black/5 mt-auto">
+            <SafeImage src={coverImage} alt={tile.content.title} className="w-full h-full object-cover" />
+          </div>
+        ) : null}
+      </div>
+    );
+  } else if (effectiveSize === '2x1' || effectiveSize === '4x1') {
+    linkBody = coverImage ? (
+      <div className="w-full h-full p-4 flex items-center justify-between gap-4">
+        <div className="flex flex-col justify-between h-full min-w-0 flex-1">
+          <div className="flex items-start gap-3 min-w-0">
+            {badge}
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold tracking-[-0.02em] text-[#0F0F11] truncate">
+                {tile.content.title}
+              </p>
+              <p className="mt-0.5 text-[12.5px] text-[#52525B] line-clamp-2 leading-[1.35]">
+                {tile.content.subtitle || tile.content.handle || meta.hostLabel}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center">{actionButton}</div>
+        </div>
+        <div className="w-[42%] h-full rounded-[14px] overflow-hidden border border-black/5 bg-white shrink-0">
+          <SafeImage src={coverImage} alt={tile.content.title} className="w-full h-full object-cover" />
+        </div>
+      </div>
+    ) : (
+      <div className="w-full h-full p-5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          {badge}
+          <div className="min-w-0">
+            <p className="text-[15.5px] font-bold tracking-[-0.02em] text-[#0F0F11] truncate">
+              {tile.content.title}
+            </p>
+            <p className="mt-0.5 text-[13px] text-[#52525B] truncate">
+              {tile.content.subtitle || tile.content.handle || meta.hostLabel}
+            </p>
+          </div>
+        </div>
+        {actionButton}
+      </div>
+    );
+  } else {
+    linkBody = (
+      <div className="w-full h-full p-4 flex flex-col justify-between">
+        <div className="flex flex-col items-start gap-2.5 min-w-0">
+          {badge}
+          <div className="min-w-0 w-full">
+            <p className="text-[14px] font-bold tracking-[-0.015em] text-[#0F0F11] leading-snug truncate">
+              {tile.content.title}
+            </p>
+            <p className="mt-0.5 text-[12px] text-[#52525B] truncate">
+              {tile.content.handle || tile.content.subtitle || meta.hostLabel}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center">{actionButton}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={sortableStyle}
+      className={`${spanClasses} group/tile relative hover:z-30 focus-within:z-30`}
+      data-testid={`tile-${tile.id}`}
+      data-size={effectiveSize}
+    >
+      {wrapInteractiveCard(linkBody, cardTint)}
+      {renderToolbar()}
+    </div>
+  );
+}

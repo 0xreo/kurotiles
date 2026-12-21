@@ -1,0 +1,6 @@
+{
+  "name": "Kurotiles",
+  "description": "An open-source visual grid link-in-bio workspace inspired by bento.me with smart brand detection, independent desktop and mobile layouts, and inline editing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
