@@ -100,6 +100,19 @@ export async function isHandleAvailable(username: string): Promise<boolean> {
   return !store[normalized];
 }
 
+export function getHandleByOwnerId(ownerId: string): string | undefined {
+  if (!ownerId) {
+    return undefined;
+  }
+  const store = readStore();
+  for (const doc of Object.values(store)) {
+    if (doc.profile.ownerId === ownerId && doc.profile.handle !== DEMO_HANDLE) {
+      return doc.profile.handle;
+    }
+  }
+  return undefined;
+}
+
 export interface CreateProfileSeed {
   displayName?: string;
   bio?: string;

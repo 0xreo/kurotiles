@@ -28,7 +28,7 @@ export function OnboardingRouteClient({ prefillHandle = '' }: { prefillHandle?: 
   if (!currentUser) {
     return (
       <AuthPage
-        onSignIn={(provider, email) => handleSignIn(provider, email, prefillHandle)}
+        onSignIn={(provider) => handleSignIn(provider, prefillHandle)}
         onBackHome={() => router.push('/')}
         onOpenDemo={() => router.push(`/${DEMO_HANDLE}`)}
       />

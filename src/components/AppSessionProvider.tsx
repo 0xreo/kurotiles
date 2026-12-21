@@ -1,18 +1,18 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MotionConfig } from 'framer-motion';
 import { AuthProvider, AuthUser } from '@/types/kurotiles';
-import { getCurrentUser, signIn, signOut, updateCurrentUserHandle } from '@/services/authService';
-import { createProfile, CreateProfileSeed } from '@/services/profileService';
+import { authClient } from '@/lib/auth-client';
+import { createProfile, CreateProfileSeed, getHandleByOwnerId } from '@/services/profileService';
 import { clearPendingHandle, readPendingHandle, savePendingHandle } from '@/lib/router';
 
 interface AppSessionContextValue {
   currentUser: AuthUser | null;
   authLoaded: boolean;
   resolvePrefillHandle: (routeHandle?: string) => string;
-  handleSignIn: (provider: AuthProvider, email?: string, routeHandle?: string) => Promise<AuthUser>;
+  handleSignIn: (provider: AuthProvider, routeHandle?: string) => Promise<void>;
   handleSignOut: () => Promise<void>;
   handleCompleteOnboarding: (handle: string, seed?: CreateProfileSeed) => Promise<void>;
   handleClaimWithHandle: (handle: string) => void;
@@ -23,23 +23,36 @@ const AppSessionContext = createContext<AppSessionContextValue | null>(null);
 
 export function AppSessionProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { data: sessionData, isPending } = authClient.useSession();
   const [pendingHandle, setPendingHandle] = useState<string>('');
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
-  const [authLoaded, setAuthLoaded] = useState(false);
+  const [claimedHandle, setClaimedHandle] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     setPendingHandle(readPendingHandle());
-    let active = true;
-    void getCurrentUser().then((user) => {
-      if (active) {
-        setCurrentUser(user);
-        setAuthLoaded(true);
-      }
-    });
-    return () => {
-      active = false;
-    };
   }, []);
+
+  const sessionUser = sessionData?.user;
+
+  useEffect(() => {
+    if (!sessionUser?.id) {
+      setClaimedHandle(undefined);
+      return;
+    }
+    setClaimedHandle(getHandleByOwnerId(sessionUser.id));
+  }, [sessionUser?.id]);
+
+  const currentUser = useMemo<AuthUser | null>(() => {
+    if (!sessionUser) {
+      return null;
+    }
+    return {
+      id: sessionUser.id,
+      email: sessionUser.email,
+      name: sessionUser.name,
+      image: sessionUser.image,
+      handle: claimedHandle,
+    };
+  }, [sessionUser, claimedHandle]);
 
   const resolvePrefillHandle = useCallback(
     (routeHandle: string = ''): string => {
@@ -49,22 +62,27 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
   );
 
   const handleSignIn = useCallback(
-    async (provider: AuthProvider, email?: string, routeHandle: string = '') => {
-      const user = await signIn(provider, email);
-      setCurrentUser(user);
+    async (provider: AuthProvider, routeHandle: string = '') => {
       const resolvedHandle = resolvePrefillHandle(routeHandle);
-      const query = resolvedHandle ? `?handle=${encodeURIComponent(resolvedHandle)}` : '';
-      router.push(`/onboarding${query}`);
-      return user;
+      const callbackURL = resolvedHandle
+        ? `/onboarding?handle=${encodeURIComponent(resolvedHandle)}`
+        : '/onboarding';
+      const result = await authClient.signIn.social({
+        provider,
+        callbackURL,
+      });
+      if (result.error) {
+        throw new Error(result.error.message || 'Unable to sign in.');
+      }
     },
-    [resolvePrefillHandle, router]
+    [resolvePrefillHandle]
   );
 
   const handleSignOut = useCallback(async () => {
-    await signOut();
+    await authClient.signOut();
     clearPendingHandle();
     setPendingHandle('');
-    setCurrentUser(null);
+    setClaimedHandle(undefined);
     router.push('/');
   }, [router]);
 
@@ -77,10 +95,7 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
         return;
       }
       const created = await createProfile(handle, currentUser.id, seed);
-      const updatedUser = await updateCurrentUserHandle(handle);
-      if (updatedUser) {
-        setCurrentUser(updatedUser);
-      }
+      setClaimedHandle(created.profile.handle);
       clearPendingHandle();
       setPendingHandle('');
       router.push(`/${created.profile.handle}`);
@@ -116,7 +131,7 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
     <AppSessionContext.Provider
       value={{
         currentUser,
-        authLoaded,
+        authLoaded: !isPending,
         resolvePrefillHandle,
         handleSignIn,
         handleSignOut,

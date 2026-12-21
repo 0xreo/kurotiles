@@ -2,33 +2,28 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Mail } from 'lucide-react';
-import { AuthProvider, AuthUser } from '../types/kurotiles';
-import { isValidEmail } from '../lib/validation';
+import { ArrowLeft } from 'lucide-react';
+import { AuthProvider } from '../types/kurotiles';
 import { BrandIcon } from './BrandIcon';
 import { KurotilesLogo } from './KurotilesLogo';
 
 interface AuthPageProps {
-  onSignIn: (provider: AuthProvider, email?: string) => Promise<AuthUser>;
+  onSignIn: (provider: AuthProvider) => Promise<void>;
   onBackHome: () => void;
   onOpenDemo: () => void;
 }
 
 export function AuthPage({ onSignIn, onBackHome, onOpenDemo }: AuthPageProps) {
-  const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<AuthProvider | null>(null);
 
   async function handleProviderSignIn(provider: AuthProvider) {
     setError(null);
-    if (provider === 'email' && !isValidEmail(email)) {
-      setError('Enter a valid email address to continue.');
-      return;
-    }
     setSubmitting(provider);
     try {
-      await onSignIn(provider, provider === 'email' ? email : undefined);
-    } finally {
+      await onSignIn(provider);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.');
       setSubmitting(null);
     }
   }
@@ -99,51 +94,11 @@ export function AuthPage({ onSignIn, onBackHome, onOpenDemo }: AuthPageProps) {
           </button>
         </div>
 
-        <div className="my-6 flex items-center gap-3">
-          <span className="h-px flex-1 bg-zinc-100" />
-          <span className="text-[12px] text-zinc-400 font-medium">or email</span>
-          <span className="h-px flex-1 bg-zinc-100" />
-        </div>
-
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleProviderSignIn('email');
-          }}
-          className="space-y-3"
-        >
-          <div>
-            <label htmlFor="auth-email" className="sr-only">
-              Email address
-            </label>
-            <input
-              id="auth-email"
-              type="email"
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setError(null);
-              }}
-              placeholder="you@example.com"
-              className="w-full px-3.5 py-3 rounded-[14px] bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
-            />
-          </div>
-
-          {error ? (
-            <p role="alert" className="text-[12.5px] font-medium text-rose-600">
-              {error}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={submitting !== null}
-            className="w-full py-3 px-4 rounded-[14px] bg-[#6C7CFF] hover:bg-[#5B6CF0] text-white text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
-          >
-            <Mail className="w-4 h-4" />
-            <span>{submitting === 'email' ? 'Signing in...' : 'Continue with Email'}</span>
-          </button>
-        </form>
+        {error ? (
+          <p role="alert" className="mt-4 text-center text-[12.5px] font-medium text-rose-600">
+            {error}
+          </p>
+        ) : null}
 
         <p className="mt-6 text-center text-[12px] text-zinc-400">
           Just exploring?{' '}

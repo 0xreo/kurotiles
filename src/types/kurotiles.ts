@@ -69,15 +69,14 @@ export interface ProfileDocument {
   tiles: Tile[];
 }
 
-export type AuthProvider = 'google' | 'github' | 'email';
+export type AuthProvider = 'google' | 'github';
 
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
-  provider: AuthProvider;
+  image?: string | null;
   handle?: string;
-  createdAt: string;
 }
 
 export interface PlatformMeta {
