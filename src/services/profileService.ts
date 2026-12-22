@@ -77,7 +77,11 @@ function readDemoDocument(): ProfileDocument {
           ...parsedLegacy,
           profile: { ...parsedLegacy.profile, handle: DEMO_HANDLE },
         };
-        writeDemoDocument(migrated);
+        try {
+          writeDemoDocument(migrated);
+        } catch {
+          void 0;
+        }
         return migrated;
       }
     }
@@ -86,8 +90,21 @@ function readDemoDocument(): ProfileDocument {
   }
 
   const initial = createDemoDocument();
-  writeDemoDocument(initial);
+  try {
+    writeDemoDocument(initial);
+  } catch {
+    void 0;
+  }
   return initial;
+}
+
+function isStorageQuotaError(error: unknown): boolean {
+  return (
+    error instanceof DOMException &&
+    (error.name === 'QuotaExceededError' ||
+      error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      error.code === 22)
+  );
 }
 
 function writeDemoDocument(doc: ProfileDocument): void {
@@ -96,8 +113,11 @@ function writeDemoDocument(doc: ProfileDocument): void {
     const parsed: Record<string, unknown> = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
     parsed[DEMO_HANDLE] = doc;
     window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(parsed));
-  } catch {
-    return;
+  } catch (err) {
+    if (isStorageQuotaError(err)) {
+      throw new Error('Demo storage limit reached. Remove a photo or reset demo to continue.');
+    }
+    throw new Error('Unable to save demo changes in browser storage.');
   }
 }
 
@@ -247,7 +267,13 @@ export function revokePreviewUrl(url: string | null | undefined): void {
 export async function uploadImage(
   file: File,
   options?: { isDemo?: boolean; onProgress?: (progress: number) => void }
-): Promise<{ url: string; byteSize: number; mimeType: string }> {
+): Promise<{
+  url: string;
+  byteSize: number;
+  mimeType: string;
+  key?: string;
+  isNew?: boolean;
+}> {
   if (options?.isDemo) {
     options.onProgress?.(40);
     const compressed = await compressImageToWebP(file);
@@ -256,6 +282,7 @@ export async function uploadImage(
       url: compressed.dataUrl,
       byteSize: compressed.byteSize,
       mimeType: compressed.mimeType,
+      isNew: false,
     };
   }
 
@@ -272,6 +299,7 @@ export async function uploadImage(
         const lookupData = (await lookupResponse.json()) as {
           exists?: boolean;
           url?: string;
+          key?: string;
         };
         if (lookupData.exists && lookupData.url) {
           options?.onProgress?.(100);
@@ -279,6 +307,8 @@ export async function uploadImage(
             url: lookupData.url,
             byteSize: file.size,
             mimeType: file.type || 'image/webp',
+            key: lookupData.key,
+            isNew: false,
           };
         }
       }
@@ -302,6 +332,8 @@ export async function uploadImage(
   }
 
   let canonicalUrl = first.ufsUrl;
+  let canonicalKey = first.key;
+  let isNew = Boolean(first.key);
   if (hash && first.key) {
     try {
       const registerResponse = await fetch('/api/media', {
@@ -314,9 +346,15 @@ export async function uploadImage(
         }),
       });
       if (registerResponse.ok) {
-        const registered = (await registerResponse.json()) as { url?: string };
+        const registered = (await registerResponse.json()) as { url?: string; key?: string };
         if (registered.url) {
           canonicalUrl = registered.url;
+        }
+        if (registered.key) {
+          canonicalKey = registered.key;
+          if (registered.key !== first.key) {
+            isNew = false;
+          }
         }
       }
     } catch {
@@ -328,5 +366,7 @@ export async function uploadImage(
     url: canonicalUrl,
     byteSize: webpFile.size,
     mimeType: webpFile.type,
+    key: canonicalKey,
+    isNew,
   };
 }

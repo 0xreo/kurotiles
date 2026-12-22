@@ -107,9 +107,20 @@ export function ProfileView({
   const shareTimerRef = useRef<number | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const savedClearTimerRef = useRef<number | null>(null);
+  const inFlightSaveRef = useRef<boolean>(false);
+  const queuedDocRef = useRef<ProfileDocument | null>(null);
+  const saveSeqRef = useRef<number>(0);
+  const latestDocRef = useRef<ProfileDocument>(initialDocument);
+  const activeUploadCountRef = useRef<number>(0);
 
   useEffect(() => {
     setDoc(initialDocument);
+    latestDocRef.current = initialDocument;
+    queuedDocRef.current = null;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
     setEditorViewport('desktop');
     setIsEditMode(canEdit);
     setSelectedTileId(null);
@@ -149,31 +160,63 @@ export function ProfileView({
       if (!isDemo && hasPendingBlobUrl(nextDoc)) {
         return;
       }
+      if (inFlightSaveRef.current) {
+        queuedDocRef.current = nextDoc;
+        setSaveStatus('saving');
+        return;
+      }
+
+      inFlightSaveRef.current = true;
       setSaveStatus('saving');
       if (savedClearTimerRef.current !== null) {
         window.clearTimeout(savedClearTimerRef.current);
       }
-      try {
-        await saveProfile(nextDoc);
-        setSaveStatus('saved');
-        savedClearTimerRef.current = window.setTimeout(() => {
-          setSaveStatus('idle');
-        }, 2000);
-      } catch (err) {
-        setSaveStatus('error');
-        const message = err instanceof Error ? err.message : 'Unable to save changes.';
-        showToast(message, 'error');
+
+      let targetDoc: ProfileDocument | null = nextDoc;
+      while (targetDoc !== null) {
+        const seq = ++saveSeqRef.current;
+        try {
+          await saveProfile(targetDoc);
+          if (queuedDocRef.current !== null) {
+            targetDoc = queuedDocRef.current;
+            queuedDocRef.current = null;
+            continue;
+          }
+          if (seq === saveSeqRef.current) {
+            setSaveStatus('saved');
+            savedClearTimerRef.current = window.setTimeout(() => {
+              setSaveStatus('idle');
+            }, 2000);
+          }
+          targetDoc = null;
+        } catch (err) {
+          if (queuedDocRef.current !== null) {
+            targetDoc = queuedDocRef.current;
+            queuedDocRef.current = null;
+            continue;
+          }
+          if (seq === saveSeqRef.current) {
+            setSaveStatus('error');
+            const message = err instanceof Error ? err.message : 'Unable to save changes.';
+            showToast(message, 'error');
+          }
+          targetDoc = null;
+        }
       }
+
+      inFlightSaveRef.current = false;
     },
     [isDemo, showToast]
   );
 
   const persistDocument = useCallback(
     (nextDoc: ProfileDocument, immediate: boolean = false) => {
+      latestDocRef.current = nextDoc;
       setDoc(nextDoc);
       onDocumentChange(nextDoc);
       if (saveTimerRef.current !== null) {
         window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
       }
       if (immediate || isDemo) {
         void commitSave(nextDoc);
@@ -181,11 +224,57 @@ export function ProfileView({
       }
       setSaveStatus('saving');
       saveTimerRef.current = window.setTimeout(() => {
-        void commitSave(nextDoc);
+        saveTimerRef.current = null;
+        void commitSave(latestDocRef.current);
       }, 600);
     },
     [commitSave, isDemo, onDocumentChange]
   );
+
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (
+        saveTimerRef.current !== null ||
+        inFlightSaveRef.current ||
+        queuedDocRef.current !== null ||
+        activeUploadCountRef.current > 0
+      ) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== 'hidden' || saveTimerRef.current === null) {
+        return;
+      }
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      const pendingDoc = latestDocRef.current;
+      const handle = pendingDoc.profile.handle.trim().toLowerCase();
+      if (!handle || handle === DEMO_HANDLE || hasPendingBlobUrl(pendingDoc)) {
+        return;
+      }
+      void fetch(`/api/profiles/${encodeURIComponent(handle)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          displayName: pendingDoc.profile.displayName,
+          bio: pendingDoc.profile.bio,
+          avatarUrl: pendingDoc.profile.avatarUrl || null,
+          tiles: pendingDoc.tiles,
+        }),
+      }).catch(() => undefined);
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
   const activeEditMode = canEdit && isEditMode;
 
@@ -207,6 +296,7 @@ export function ProfileView({
     const previewUrl = createPreviewUrl(file);
     setAvatarPreviewUrl(previewUrl);
     setAvatarUploadProgress(0);
+    activeUploadCountRef.current += 1;
     try {
       const uploaded = await uploadImage(file, {
         isDemo,
@@ -221,11 +311,24 @@ export function ProfileView({
     } catch {
       showToast('Could not update avatar', 'error');
     } finally {
+      activeUploadCountRef.current = Math.max(0, activeUploadCountRef.current - 1);
       revokePreviewUrl(previewUrl);
       setAvatarPreviewUrl(null);
       setAvatarUploadProgress(null);
     }
   }
+
+  const handleModalUploadImage = useCallback(
+    async (file: File, onProgress?: (progress: number) => void) => {
+      activeUploadCountRef.current += 1;
+      try {
+        return await uploadImage(file, { isDemo, onProgress });
+      } finally {
+        activeUploadCountRef.current = Math.max(0, activeUploadCountRef.current - 1);
+      }
+    },
+    [isDemo]
+  );
 
   function handleSectionsCommit(sections: GridSection[], cols: number) {
     if (!canEdit) {
@@ -545,8 +648,9 @@ export function ProfileView({
             initialTile={modal.tile}
             onClose={() => setModal((prev) => ({ ...prev, open: false, tile: null }))}
             onSave={handleSaveModal}
-            onUploadImage={(file, onProgress) => uploadImage(file, { isDemo, onProgress })}
+            onUploadImage={handleModalUploadImage}
             canScrapeMetadata={!isDemo && Boolean(currentUser)}
+            isDemo={isDemo}
             viewport={effectiveViewport}
           />
         </>

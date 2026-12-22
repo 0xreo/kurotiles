@@ -25,8 +25,9 @@ interface TileEditorModalProps {
   onUploadImage: (
     file: File,
     onProgress?: (progress: number) => void
-  ) => Promise<{ url: string; byteSize: number; mimeType: string }>;
+  ) => Promise<{ url: string; byteSize: number; mimeType: string; key?: string; isNew?: boolean }>;
   canScrapeMetadata?: boolean;
+  isDemo?: boolean;
   viewport?: ViewportMode;
 }
 
@@ -78,6 +79,7 @@ export function TileEditorModal({
   onSave,
   onUploadImage,
   canScrapeMetadata = false,
+  isDemo = false,
   viewport = 'desktop',
 }: TileEditorModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -112,11 +114,62 @@ export function TileEditorModal({
   const [manualCover, setManualCover] = useState(false);
   const lastScrapedUrlRef = useRef<string>('');
   const initialUrlRef = useRef<string>('');
+  const metadataAbortRef = useRef<AbortController | null>(null);
+  const isOpenRef = useRef<boolean>(open);
+  const unsubmittedUrlToKeyRef = useRef<Map<string, string>>(new Map());
+
+  isOpenRef.current = open;
+
+  function abortMetadataScrape() {
+    if (metadataAbortRef.current) {
+      metadataAbortRef.current.abort();
+      metadataAbortRef.current = null;
+    }
+  }
+
+  function releaseMediaKeys(keys: string[]) {
+    if (isDemo || keys.length === 0) {
+      return;
+    }
+    for (const key of keys) {
+      void fetch('/api/media', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileKey: key }),
+        keepalive: true,
+      }).catch(() => undefined);
+    }
+  }
+
+  function cleanupUnsubmittedUploads(excludeUrl?: string) {
+    if (unsubmittedUrlToKeyRef.current.size === 0) {
+      return;
+    }
+    const keysToDelete: string[] = [];
+    for (const [uploadedUrl, key] of unsubmittedUrlToKeyRef.current.entries()) {
+      if (!excludeUrl || uploadedUrl !== excludeUrl) {
+        keysToDelete.push(key);
+      }
+    }
+    unsubmittedUrlToKeyRef.current.clear();
+    releaseMediaKeys(keysToDelete);
+  }
+
+  useEffect(() => {
+    return () => {
+      abortMetadataScrape();
+      cleanupUnsubmittedUploads();
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) {
+      abortMetadataScrape();
+      cleanupUnsubmittedUploads();
+      setIsFetchingMetadata(false);
       return;
     }
+    unsubmittedUrlToKeyRef.current.clear();
     setError(null);
     setUploadStatus(null);
     setIsFetchingMetadata(false);
@@ -182,15 +235,24 @@ export function TileEditorModal({
     if (!force && lastScrapedUrlRef.current === info.cleanUrl) {
       return;
     }
+    abortMetadataScrape();
+    const controller = new AbortController();
+    metadataAbortRef.current = controller;
     lastScrapedUrlRef.current = info.cleanUrl;
     setIsFetchingMetadata(true);
     try {
       const response = await fetch('/api/metadata', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({ url: info.cleanUrl }),
       });
-      if (!response.ok) {
+      if (
+        !response.ok ||
+        controller.signal.aborted ||
+        !isOpenRef.current ||
+        lastScrapedUrlRef.current !== info.cleanUrl
+      ) {
         return;
       }
       const data = (await response.json()) as {
@@ -199,6 +261,13 @@ export function TileEditorModal({
         image?: string | null;
         favicon?: string | null;
       };
+      if (
+        controller.signal.aborted ||
+        !isOpenRef.current ||
+        lastScrapedUrlRef.current !== info.cleanUrl
+      ) {
+        return;
+      }
       if (data.title && (!manualTitle || force)) {
         setTitle(data.title);
       }
@@ -214,7 +283,10 @@ export function TileEditorModal({
     } catch {
       void 0;
     } finally {
-      setIsFetchingMetadata(false);
+      if (metadataAbortRef.current === controller) {
+        metadataAbortRef.current = null;
+        setIsFetchingMetadata(false);
+      }
     }
   }
 
@@ -224,6 +296,8 @@ export function TileEditorModal({
     const info = inspectLinkUrl(nextUrl);
     const nextClean = info.cleanUrl || '';
     if (nextClean !== lastScrapedUrlRef.current) {
+      abortMetadataScrape();
+      setIsFetchingMetadata(false);
       setPreviewImage('');
       setFavicon('');
     }
@@ -263,6 +337,22 @@ export function TileEditorModal({
     setError(null);
     try {
       const result = await onUploadImage(file, (progress) => setUploadProgress(progress));
+      if (!isOpenRef.current) {
+        if (result.isNew && result.key) {
+          releaseMediaKeys([result.key]);
+        }
+        return;
+      }
+      const replacedKey = unsubmittedUrlToKeyRef.current.get(previousUrl);
+      if (replacedKey) {
+        unsubmittedUrlToKeyRef.current.delete(previousUrl);
+        if (replacedKey !== result.key) {
+          releaseMediaKeys([replacedKey]);
+        }
+      }
+      if (result.isNew && result.key) {
+        unsubmittedUrlToKeyRef.current.set(result.url, result.key);
+      }
       if (target === 'photo') {
         setImageUrl(result.url);
       } else {
@@ -298,6 +388,7 @@ export function TileEditorModal({
         return;
       }
       const meta = PLATFORM_REGISTRY[platform];
+      cleanupUnsubmittedUploads(coverImageUrl || undefined);
       onSave({
         type: 'link',
         size,
@@ -324,6 +415,7 @@ export function TileEditorModal({
         setError('Upload a photo before saving this tile.');
         return;
       }
+      cleanupUnsubmittedUploads(imageUrl);
       onSave({
         type: 'photo',
         size,

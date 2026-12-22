@@ -117,6 +117,7 @@ export function OnboardingWizard({
   const [turnstileToken, setTurnstileToken] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileInstance | null>(null);
+  const submittingRef = useRef<boolean>(false);
 
   const normalizedHandle = normalizeHandle(rawHandle);
   const templates = useMemo(() => getTemplatesForProfession(profession), [profession]);
@@ -183,13 +184,14 @@ export function OnboardingWizard({
   }, [step]);
 
   async function handleStartBlank() {
-    if (handleStatus !== 'available' || isSubmitting) {
+    if (submittingRef.current || handleStatus !== 'available' || isSubmitting) {
       return;
     }
     if (!turnstileToken) {
       setSubmitError('Complete the verification check to continue.');
       return;
     }
+    submittingRef.current = true;
     setSubmitError(null);
     setIsSubmitting(true);
     try {
@@ -199,18 +201,20 @@ export function OnboardingWizard({
       setTurnstileToken('');
       turnstileRef.current?.reset();
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }
 
   async function handleFinishTemplate(skipValues: boolean) {
-    if (handleStatus !== 'available' || isSubmitting) {
+    if (submittingRef.current || handleStatus !== 'available' || isSubmitting) {
       return;
     }
     if (!turnstileToken) {
       setSubmitError('Complete the verification check to continue.');
       return;
     }
+    submittingRef.current = true;
     setSubmitError(null);
     setIsSubmitting(true);
     try {
@@ -225,6 +229,7 @@ export function OnboardingWizard({
       setTurnstileToken('');
       turnstileRef.current?.reset();
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }

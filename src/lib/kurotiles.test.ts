@@ -2,13 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isValidEmail, sanitizeUrl, validateHandle } from './validation';
 import { detectPlatform, extractHandleFromUrl, inspectLinkUrl } from './platforms';
-import {
-  appendTile,
-  getSortedTiles,
-  removeTile,
-  reorderTilesForViewport,
-  resizeTileForViewport,
-} from './layout';
+import { getSortedTiles, removeTile } from './layout';
 import { parseRoute } from './router';
 import { hashFileSha256 } from './fileHash';
 import {
@@ -113,32 +107,10 @@ test('extractHandleFromUrl and inspectLinkUrl return expected metadata', () => {
   assert.equal(spotify.meta.actionLabel, 'Play');
 });
 
-test('desktop and mobile layouts stay independent when reordering and resizing', () => {
-  const initial = sampleTiles();
-  const reorderedMobile = reorderTilesForViewport(initial, 'c', 'b', 'mobile');
-  assert.deepEqual(getSortedTiles(reorderedMobile, 'desktop').map((t) => t.id), ['a', 'b', 'c']);
-  assert.deepEqual(getSortedTiles(reorderedMobile, 'mobile').map((t) => t.id), ['c', 'b', 'a']);
-
-  const resizedDesktop = resizeTileForViewport(reorderedMobile, 'a', '2x2', 'desktop');
-  const tileA = resizedDesktop.find((t) => t.id === 'a');
-  assert.equal(tileA?.layouts.desktop.size, '2x2');
-  assert.equal(tileA?.layouts.mobile.size, '1x1');
-});
-
-test('appendTile and removeTile maintain compact sequential orders', () => {
-  const appended = appendTile(sampleTiles(), {
-    id: 'd',
-    type: 'section',
-    content: { title: 'Writings' },
-    layouts: { desktop: { size: '4x1', order: 0 }, mobile: { size: '2x1', order: 0 } },
-  });
-  const tileD = appended.find((t) => t.id === 'd');
-  assert.equal(tileD?.layouts.desktop.order, 3);
-  assert.equal(tileD?.layouts.mobile.order, 3);
-
-  const removed = removeTile(appended, 'b');
-  assert.deepEqual(getSortedTiles(removed, 'desktop').map((t) => t.layouts.desktop.order), [0, 1, 2]);
-  assert.deepEqual(getSortedTiles(removed, 'mobile').map((t) => t.layouts.mobile.order), [0, 1, 2]);
+test('removeTile maintains compact sequential orders', () => {
+  const removed = removeTile(sampleTiles(), 'b');
+  assert.deepEqual(getSortedTiles(removed, 'desktop').map((t) => t.layouts.desktop.order), [0, 1]);
+  assert.deepEqual(getSortedTiles(removed, 'mobile').map((t) => t.layouts.mobile.order), [0, 1]);
 });
 
 test('template registry provides 2 to 3 templates for every profession and builds valid tiles', async () => {

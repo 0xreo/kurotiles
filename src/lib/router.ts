@@ -59,12 +59,3 @@ export function parseRoute(pathname: string, search: string = ''): AppRoute {
   }
   return { page: 'profile', username: segment };
 }
-
-export function navigateTo(path: string, replace: boolean = false): void {
-  if (replace) {
-    window.history.replaceState({}, '', path);
-  } else {
-    window.history.pushState({}, '', path);
-  }
-  window.dispatchEvent(new PopStateEvent('popstate'));
-}

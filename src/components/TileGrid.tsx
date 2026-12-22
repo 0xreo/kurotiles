@@ -96,10 +96,13 @@ export function TileGrid({
 }: TileGridProps) {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(840);
-  const [pendingMouse, setPendingMouse] = useState<PendingMouseDrag | null>(null);
-  const [pendingTouch, setPendingTouch] = useState<PendingTouchHold | null>(null);
+  const [hasPendingMouse, setHasPendingMouse] = useState(false);
+  const [hasPendingTouch, setHasPendingTouch] = useState(false);
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
 
+  const pendingMouseRef = useRef<PendingMouseDrag | null>(null);
+  const pendingTouchRef = useRef<PendingTouchHold | null>(null);
+  const activeDragRef = useRef<ActiveDrag | null>(null);
   const latestPointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const dragStartSectionsRef = useRef<GridSection[]>([]);
   const dragStartMetricsRef = useRef<FrozenDragMetrics | null>(null);
@@ -155,7 +158,8 @@ export function TileGrid({
     (clientX: number, clientY: number) => {
       const gridEl = gridRef.current;
       const frozen = dragStartMetricsRef.current;
-      if (!gridEl || !frozen) {
+      const prev = activeDragRef.current;
+      if (!gridEl || !frozen || !prev) {
         return;
       }
 
@@ -163,79 +167,87 @@ export function TileGrid({
       const pointerGridX = clientX - rect.left;
       const pointerGridY = clientY - rect.top;
 
-      setActiveDrag((prev) => {
-        if (!prev) {
-          return null;
-        }
+      const cardLeft = pointerGridX - prev.grabOffsetX;
+      const cardTop = pointerGridY - prev.grabOffsetY;
+      const cardCenterY = cardTop + prev.height / 2;
 
-        const cardLeft = pointerGridX - prev.grabOffsetX;
-        const cardTop = pointerGridY - prev.grabOffsetY;
-        const cardCenterY = cardTop + prev.height / 2;
-
-        if (prev.isHeader) {
-          const targetGlobalRow = Math.max(0, frozen.metrics.pointerYToRow(cardCenterY));
-          const key = `H:${targetGlobalRow}`;
-          if (key === prev.lastKey) {
-            return { ...prev, pointerX: clientX, pointerY: clientY };
-          }
-          const nextSections = solveSectionHeaderMove(
-            dragStartSectionsRef.current,
-            prev.tileId,
-            targetGlobalRow,
-            cols
-          );
-          previewSectionsRef.current = nextSections;
-          return {
-            ...prev,
-            pointerX: clientX,
-            pointerY: clientY,
-            lastKey: key,
-            previewSections: nextSections,
-          };
-        }
-
-        const bands = frozen.metrics.bands;
-        let targetBand = bands[bands.length - 1];
-        for (const band of bands) {
-          if (cardCenterY >= band.bandTopPx && cardCenterY < band.bandBottomPx) {
-            targetBand = band;
-            break;
-          }
-        }
-        if (!targetBand) {
-          return { ...prev, pointerX: clientX, pointerY: clientY };
-        }
-
-        const targetSectionIdx = targetBand.sectionIndex;
-        const targetX = clampX(Math.round(cardLeft / frozen.stepX), prev.activeW, cols);
-        const targetLocalY = Math.max(
-          0,
-          Math.round((cardTop - targetBand.contentTopPx) / frozen.stepY)
-        );
-        const key = `${targetSectionIdx}:${targetX}:${targetLocalY}`;
-
+      if (prev.isHeader) {
+        const targetGlobalRow = Math.max(0, frozen.metrics.pointerYToRow(cardCenterY));
+        const key = `H:${targetGlobalRow}`;
         if (key === prev.lastKey) {
-          return { ...prev, pointerX: clientX, pointerY: clientY };
+          const updated = { ...prev, pointerX: clientX, pointerY: clientY };
+          activeDragRef.current = updated;
+          setActiveDrag(updated);
+          return;
         }
-
-        const nextSections = solveCrossSectionMove(
+        const nextSections = solveSectionHeaderMove(
           dragStartSectionsRef.current,
           prev.tileId,
-          targetSectionIdx,
-          targetX,
-          targetLocalY,
+          targetGlobalRow,
           cols
         );
         previewSectionsRef.current = nextSections;
-
-        return {
+        const updated = {
           ...prev,
           pointerX: clientX,
           pointerY: clientY,
           lastKey: key,
           previewSections: nextSections,
         };
-      });
+        activeDragRef.current = updated;
+        setActiveDrag(updated);
+        return;
+      }
+
+      const bands = frozen.metrics.bands;
+      let targetBand = bands[bands.length - 1];
+      for (const band of bands) {
+        if (cardCenterY >= band.bandTopPx && cardCenterY < band.bandBottomPx) {
+          targetBand = band;
+          break;
+        }
+      }
+      if (!targetBand) {
+        const updated = { ...prev, pointerX: clientX, pointerY: clientY };
+        activeDragRef.current = updated;
+        setActiveDrag(updated);
+        return;
+      }
+
+      const targetSectionIdx = targetBand.sectionIndex;
+      const targetX = clampX(Math.round(cardLeft / frozen.stepX), prev.activeW, cols);
+      const targetLocalY = Math.max(
+        0,
+        Math.round((cardTop - targetBand.contentTopPx) / frozen.stepY)
+      );
+      const key = `${targetSectionIdx}:${targetX}:${targetLocalY}`;
+
+      if (key === prev.lastKey) {
+        const updated = { ...prev, pointerX: clientX, pointerY: clientY };
+        activeDragRef.current = updated;
+        setActiveDrag(updated);
+        return;
+      }
+
+      const nextSections = solveCrossSectionMove(
+        dragStartSectionsRef.current,
+        prev.tileId,
+        targetSectionIdx,
+        targetX,
+        targetLocalY,
+        cols
+      );
+      previewSectionsRef.current = nextSections;
+
+      const updated = {
+        ...prev,
+        pointerX: clientX,
+        pointerY: clientY,
+        lastKey: key,
+        previewSections: nextSections,
+      };
+      activeDragRef.current = updated;
+      setActiveDrag(updated);
     },
     [cols]
   );
@@ -286,7 +298,7 @@ export function TileGrid({
         }
       }
       onSelectTile?.(tileId);
-      setActiveDrag({
+      const nextDrag: ActiveDrag = {
         tileId,
         isHeader,
         isTouch,
@@ -299,7 +311,9 @@ export function TileGrid({
         activeW: w,
         lastKey: '',
         previewSections: frozenSections,
-      });
+      };
+      activeDragRef.current = nextDrag;
+      setActiveDrag(nextDrag);
     },
     [tiles, cellSize, gap, cols, viewport, onSelectTile]
   );
@@ -324,7 +338,7 @@ export function TileGrid({
       latestPointerRef.current = { x: event.clientX, y: event.clientY };
 
       if (event.pointerType === 'mouse') {
-        setPendingMouse({
+        pendingMouseRef.current = {
           tileId,
           startX: event.clientX,
           startY: event.clientY,
@@ -332,12 +346,13 @@ export function TileGrid({
           grabOffsetY,
           width: pos.width,
           height: pos.height,
-        });
+        };
+        setHasPendingMouse(true);
         return;
       }
 
-      if (pendingTouch) {
-        window.clearTimeout(pendingTouch.timerId);
+      if (pendingTouchRef.current) {
+        window.clearTimeout(pendingTouchRef.current.timerId);
       }
 
       const startX = event.clientX;
@@ -345,11 +360,12 @@ export function TileGrid({
       const width = pos.width;
       const height = pos.height;
       const timerId = window.setTimeout(() => {
-        setPendingTouch(null);
+        pendingTouchRef.current = null;
+        setHasPendingTouch(false);
         startActiveDrag(tileId, true, startX, startY, grabOffsetX, grabOffsetY, width, height);
       }, 250);
 
-      setPendingTouch({
+      pendingTouchRef.current = {
         tileId,
         startX,
         startY,
@@ -358,9 +374,10 @@ export function TileGrid({
         width,
         height,
         timerId,
-      });
+      };
+      setHasPendingTouch(true);
     },
-    [isEditMode, pendingTouch, startActiveDrag]
+    [isEditMode, startActiveDrag]
   );
 
   const handleDragHandlePointerDown = useCallback(
@@ -373,9 +390,10 @@ export function TileGrid({
       } catch {
         void 0;
       }
-      if (pendingTouch) {
-        window.clearTimeout(pendingTouch.timerId);
-        setPendingTouch(null);
+      if (pendingTouchRef.current) {
+        window.clearTimeout(pendingTouchRef.current.timerId);
+        pendingTouchRef.current = null;
+        setHasPendingTouch(false);
       }
       const pos = metricsRef.current.positions[tileId];
       const gridEl = gridRef.current;
@@ -397,22 +415,25 @@ export function TileGrid({
         pos.height
       );
     },
-    [isEditMode, pendingTouch, startActiveDrag]
+    [isEditMode, startActiveDrag]
   );
 
+  const isDragActive = activeDrag !== null;
+
   useEffect(() => {
-    if (!pendingMouse && !pendingTouch && !activeDrag) {
+    if (!hasPendingMouse && !hasPendingTouch && !isDragActive) {
       return;
     }
 
     const preventTouchScroll = (event: TouchEvent) => {
-      if (activeDrag?.isTouch) {
+      if (activeDragRef.current?.isTouch) {
         event.preventDefault();
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && activeDrag) {
+      if (event.key === 'Escape' && activeDragRef.current) {
+        activeDragRef.current = null;
         previewSectionsRef.current = dragStartSectionsRef.current;
         setActiveDrag(null);
       }
@@ -421,41 +442,45 @@ export function TileGrid({
     const handlePointerMove = (event: PointerEvent) => {
       latestPointerRef.current = { x: event.clientX, y: event.clientY };
 
-      if (pendingMouse && !activeDrag) {
+      const currentPendingMouse = pendingMouseRef.current;
+      if (currentPendingMouse && !activeDragRef.current) {
         const dist = Math.hypot(
-          event.clientX - pendingMouse.startX,
-          event.clientY - pendingMouse.startY
+          event.clientX - currentPendingMouse.startX,
+          event.clientY - currentPendingMouse.startY
         );
         if (dist <= 6) {
           return;
         }
+        pendingMouseRef.current = null;
+        setHasPendingMouse(false);
         startActiveDrag(
-          pendingMouse.tileId,
+          currentPendingMouse.tileId,
           false,
           event.clientX,
           event.clientY,
-          pendingMouse.grabOffsetX,
-          pendingMouse.grabOffsetY,
-          pendingMouse.width,
-          pendingMouse.height
+          currentPendingMouse.grabOffsetX,
+          currentPendingMouse.grabOffsetY,
+          currentPendingMouse.width,
+          currentPendingMouse.height
         );
-        setPendingMouse(null);
         return;
       }
 
-      if (pendingTouch && !activeDrag) {
+      const currentPendingTouch = pendingTouchRef.current;
+      if (currentPendingTouch && !activeDragRef.current) {
         const dist = Math.hypot(
-          event.clientX - pendingTouch.startX,
-          event.clientY - pendingTouch.startY
+          event.clientX - currentPendingTouch.startX,
+          event.clientY - currentPendingTouch.startY
         );
         if (dist > 8) {
-          window.clearTimeout(pendingTouch.timerId);
-          setPendingTouch(null);
+          window.clearTimeout(currentPendingTouch.timerId);
+          pendingTouchRef.current = null;
+          setHasPendingTouch(false);
         }
         return;
       }
 
-      if (activeDrag) {
+      if (activeDragRef.current) {
         updateDragPosition(event.clientX, event.clientY);
       }
     };
@@ -463,26 +488,36 @@ export function TileGrid({
     const handlePointerEnd = (event: PointerEvent | TouchEvent) => {
       const isCancel = event.type === 'pointercancel' || event.type === 'touchcancel';
 
-      if (pendingTouch) {
-        window.clearTimeout(pendingTouch.timerId);
+      const currentPendingTouch = pendingTouchRef.current;
+      if (currentPendingTouch) {
+        pendingTouchRef.current = null;
+        setHasPendingTouch(false);
+        window.clearTimeout(currentPendingTouch.timerId);
         if (event.type === 'pointerup') {
-          onSelectTile?.(pendingTouch.tileId);
+          onSelectTile?.(currentPendingTouch.tileId);
         }
-        setPendingTouch(null);
       }
-      if (pendingMouse) {
+
+      const currentPendingMouse = pendingMouseRef.current;
+      if (currentPendingMouse) {
+        pendingMouseRef.current = null;
+        setHasPendingMouse(false);
         if (event.type === 'pointerup') {
-          onSelectTile?.(pendingMouse.tileId);
+          onSelectTile?.(currentPendingMouse.tileId);
         }
-        setPendingMouse(null);
       }
-      if (activeDrag) {
-        if (!isCancel) {
-          onSectionsCommit(previewSectionsRef.current, cols);
-        } else {
-          previewSectionsRef.current = dragStartSectionsRef.current;
-        }
-        setActiveDrag(null);
+
+      const currentDrag = activeDragRef.current;
+      if (!currentDrag) {
+        return;
+      }
+      activeDragRef.current = null;
+      setActiveDrag(null);
+
+      if (!isCancel) {
+        onSectionsCommit(previewSectionsRef.current, cols);
+      } else {
+        previewSectionsRef.current = dragStartSectionsRef.current;
       }
     };
 
@@ -490,7 +525,7 @@ export function TileGrid({
     window.addEventListener('pointerup', handlePointerEnd);
     window.addEventListener('pointercancel', handlePointerEnd);
     window.addEventListener('keydown', handleKeyDown);
-    if (activeDrag?.isTouch) {
+    if (activeDragRef.current?.isTouch) {
       window.addEventListener('touchmove', preventTouchScroll, { passive: false });
       window.addEventListener('touchend', handlePointerEnd);
       window.addEventListener('touchcancel', handlePointerEnd);
@@ -506,9 +541,9 @@ export function TileGrid({
       window.removeEventListener('touchcancel', handlePointerEnd);
     };
   }, [
-    pendingMouse,
-    pendingTouch,
-    activeDrag,
+    hasPendingMouse,
+    hasPendingTouch,
+    isDragActive,
     cols,
     startActiveDrag,
     updateDragPosition,
@@ -517,7 +552,7 @@ export function TileGrid({
   ]);
 
   useEffect(() => {
-    if (!activeDrag) {
+    if (!isDragActive) {
       return;
     }
     let rafId = 0;
@@ -545,15 +580,16 @@ export function TileGrid({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [activeDrag !== null, updateDragPosition]);
+  }, [isDragActive, updateDragPosition]);
 
   useEffect(() => {
     return () => {
-      if (pendingTouch) {
-        window.clearTimeout(pendingTouch.timerId);
+      if (pendingTouchRef.current) {
+        window.clearTimeout(pendingTouchRef.current.timerId);
+        pendingTouchRef.current = null;
       }
     };
-  }, [pendingTouch]);
+  }, []);
 
   if (tiles.length === 0) {
     return (
