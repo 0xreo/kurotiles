@@ -3,10 +3,15 @@ import { AppSessionProvider } from '@/components/AppSessionProvider';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Kurotiles — Visual Grid Link-in-Bio',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
+  title: {
+    default: 'Kurotiles',
+    template: '%s | Kurotiles',
+  },
   description:
     'An open-source visual grid link-in-bio workspace with smart brand detection, drag-and-drop layouts, and inline editing.',
   openGraph: {
+    siteName: 'Kurotiles',
     title: 'Kurotiles — Visual Grid Link-in-Bio',
     description:
       'An open-source visual grid link-in-bio workspace with smart brand detection, drag-and-drop layouts, and inline editing.',

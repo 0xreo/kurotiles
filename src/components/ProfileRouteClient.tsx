@@ -8,29 +8,44 @@ import { useAppSession } from './AppSessionProvider';
 import { ProfileView } from './ProfileView';
 import { NotFoundPage } from './NotFoundPage';
 
-export function ProfileRouteClient({ username }: { username: string }) {
+interface ProfileRouteClientProps {
+  username: string;
+  initialProfile: ProfileDocument | null;
+  isDemo: boolean;
+}
+
+export function ProfileRouteClient({
+  username,
+  initialProfile,
+  isDemo,
+}: ProfileRouteClientProps) {
   const router = useRouter();
-  const { currentUser, authLoaded, handleClaimFromNotFound, handleSignOut } = useAppSession();
-  const [activeProfile, setActiveProfile] = useState<ProfileDocument | null>(null);
-  const [profileLoading, setProfileLoading] = useState(true);
+  const { currentUser, handleClaimFromNotFound, handleSignOut } = useAppSession();
+  const [activeProfile, setActiveProfile] = useState<ProfileDocument | null>(initialProfile);
+  const [demoLoading, setDemoLoading] = useState(isDemo);
 
   const normalizedUsername = username.toLowerCase();
 
   useEffect(() => {
+    if (!isDemo) {
+      setActiveProfile(initialProfile);
+      setDemoLoading(false);
+      return;
+    }
     let active = true;
-    setProfileLoading(true);
-    void getProfileByUsername(normalizedUsername).then((doc) => {
+    setDemoLoading(true);
+    void getProfileByUsername(DEMO_HANDLE).then((doc) => {
       if (active) {
         setActiveProfile(doc);
-        setProfileLoading(false);
+        setDemoLoading(false);
       }
     });
     return () => {
       active = false;
     };
-  }, [normalizedUsername]);
+  }, [isDemo, initialProfile]);
 
-  if (!authLoaded || profileLoading) {
+  if (demoLoading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="w-6 h-6 rounded-full border-2 border-zinc-200 border-t-zinc-900 animate-spin" />
@@ -54,8 +69,7 @@ export function ProfileRouteClient({ username }: { username: string }) {
       initialDocument={activeProfile}
       currentUser={currentUser}
       canEdit={
-        activeProfile.profile.handle === DEMO_HANDLE ||
-        Boolean(currentUser && activeProfile.profile.ownerId === currentUser.id)
+        isDemo || Boolean(currentUser && activeProfile.profile.ownerId === currentUser.id)
       }
       onDocumentChange={setActiveProfile}
       onGoHome={() => router.push('/')}

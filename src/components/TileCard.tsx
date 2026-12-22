@@ -1,12 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { ArrowUpRight, Pencil, Trash2, Image as ImageIcon, GripVertical } from 'lucide-react';
 import { NoteTone, Tile, TileSize, ViewportMode } from '../types/kurotiles';
 import { PLATFORM_REGISTRY } from '../lib/platforms';
-import { getEffectiveSize, getGridSpanClasses, RESIZE_OPTIONS } from '../lib/layout';
+import { PixelPosition } from '../lib/gridEngine';
+import { getEffectiveSize, RESIZE_OPTIONS } from '../lib/layout';
 import { sanitizeUrl } from '../lib/validation';
 import { BrandIcon } from './BrandIcon';
 import { MapTileContent } from './MapTileContent';
@@ -15,6 +14,11 @@ interface TileCardProps {
   tile: Tile;
   viewport: ViewportMode;
   isEditMode: boolean;
+  isAnyDragging?: boolean;
+  isDraggedSlot?: boolean;
+  isOverlay?: boolean;
+  position?: PixelPosition;
+  onTilePointerDown?: (tileId: string, event: React.PointerEvent<HTMLDivElement>) => void;
   onResize: (tileId: string, size: TileSize) => void;
   onEdit: (tile: Tile) => void;
   onDelete: (tileId: string) => void;
@@ -29,6 +33,9 @@ const NOTE_TONE_STYLES: Record<NoteTone, { bg: string; text: string; muted: stri
   cream: { bg: '#FEFCE8', text: '#1C1917', muted: '#57534E', isDark: false },
   black: { bg: '#111113', text: '#FFFFFF', muted: '#A1A1AA', isDark: true },
 };
+
+const TILE_TRANSITION =
+  'transform 240ms cubic-bezier(0.2, 0, 0, 1), width 240ms cubic-bezier(0.2, 0, 0, 1), height 240ms cubic-bezier(0.2, 0, 0, 1)';
 
 function SizeIcon({ size }: { size: TileSize }) {
   switch (size) {
@@ -59,6 +66,7 @@ function SafeImage({ src, alt, className }: { src: string; alt: string; classNam
     <img
       src={src}
       alt={alt}
+      loading="eager"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
@@ -67,45 +75,92 @@ function SafeImage({ src, alt, className }: { src: string; alt: string; classNam
   );
 }
 
+function FaviconBadge({
+  faviconUrl,
+  platform,
+  iconBg,
+  iconColor,
+}: {
+  faviconUrl?: string;
+  platform: NonNullable<Tile['content']['platform']>;
+  iconBg: string;
+  iconColor: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (platform === 'website' && faviconUrl && !failed) {
+    return (
+      <span className="w-10 h-10 rounded-[12px] bg-white border border-black/8 inline-flex items-center justify-center shadow-xs shrink-0 overflow-hidden">
+        <img
+          src={faviconUrl}
+          alt=""
+          loading="eager"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="w-5 h-5 object-contain"
+          draggable={false}
+        />
+      </span>
+    );
+  }
+
+  return (
+    <span
+      style={{ backgroundColor: iconBg, color: iconColor }}
+      className="w-10 h-10 rounded-[12px] inline-flex items-center justify-center shadow-xs shrink-0"
+    >
+      <BrandIcon platform={platform} className="w-5 h-5" />
+    </span>
+  );
+}
+
 export function TileCard({
   tile,
   viewport,
   isEditMode,
+  isAnyDragging = false,
+  isDraggedSlot = false,
+  isOverlay = false,
+  position,
+  onTilePointerDown,
   onResize,
   onEdit,
   onDelete,
   onInlineTitleChange,
 }: TileCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: tile.id,
-    disabled: !isEditMode,
-  });
-
   const effectiveSize = getEffectiveSize(tile, viewport);
-  const spanClasses = getGridSpanClasses(tile, viewport);
   const safeHref = tile.content.url ? sanitizeUrl(tile.content.url) : null;
 
-  const sortableStyle = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 40 : undefined,
-    opacity: isDragging ? 0.35 : 1,
+  const containerStyle: React.CSSProperties = isOverlay
+    ? { width: '100%', height: '100%' }
+    : position
+      ? {
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: `${position.width}px`,
+          height: `${position.height}px`,
+          transform: `translate3d(${position.left}px, ${position.top}px, 0)`,
+          transition: TILE_TRANSITION,
+          zIndex: isDraggedSlot ? 1 : undefined,
+        }
+      : {};
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isEditMode || isOverlay || !onTilePointerDown) {
+      return;
+    }
+    onTilePointerDown(tile.id, event);
   };
 
   const renderToolbar = () => {
-    if (!isEditMode) {
+    if (!isEditMode || isAnyDragging || isOverlay) {
       return null;
     }
 
     return (
       <div
+        data-no-drag="true"
         className="opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 transition-all duration-150 absolute -bottom-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-0.5 p-0.5 rounded-xl bg-zinc-900 text-white shadow-xl border border-white/10"
         onClick={(event) => event.stopPropagation()}
         onPointerDown={(event) => event.stopPropagation()}
@@ -155,32 +210,49 @@ export function TileCard({
     );
   };
 
+  if (!isOverlay && isDraggedSlot) {
+    return (
+      <div
+        style={containerStyle}
+        data-testid={`tile-${tile.id}`}
+        data-size={effectiveSize}
+      >
+        <div
+          className={`w-full h-full ${
+            tile.type === 'section' ? 'rounded-2xl' : 'rounded-3xl'
+          } bg-zinc-100/80 border-2 border-dashed border-zinc-300/80`}
+          aria-hidden="true"
+        />
+      </div>
+    );
+  }
+
   if (tile.type === 'section') {
     return (
       <div
-        ref={setNodeRef}
-        style={sortableStyle}
-        className={`${spanClasses} group/tile relative flex items-end pb-1.5 hover:z-30 focus-within:z-30`}
+        style={containerStyle}
+        onPointerDown={handlePointerDown}
+        className={`group/tile flex items-end pb-1.5 hover:z-30 focus-within:z-30 ${
+          isOverlay ? 'cursor-grabbing bg-white/95 rounded-2xl px-3' : isEditMode ? 'cursor-grab active:cursor-grabbing' : ''
+        }`}
         data-testid={`tile-${tile.id}`}
       >
         <div className="relative flex items-center w-full">
-          {isEditMode ? (
-            <button
-              type="button"
-              {...attributes}
-              {...listeners}
-              aria-label={`Reorder section ${tile.content.title}`}
-              className="hidden sm:flex absolute -left-6 top-1/2 -translate-y-1/2 p-1 rounded-md text-zinc-300 hover:text-zinc-700 cursor-grab active:cursor-grabbing opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0"
+          {isEditMode && !isOverlay ? (
+            <span
+              className="hidden sm:flex absolute -left-6 top-1/2 -translate-y-1/2 p-1 rounded-md text-zinc-300 hover:text-zinc-700 opacity-0 group-hover/tile:opacity-100 transition-opacity shrink-0"
+              aria-hidden="true"
             >
               <GripVertical className="w-4 h-4" />
-            </button>
+            </span>
           ) : null}
 
-          {isEditMode ? (
+          {isEditMode && !isOverlay ? (
             <input
               type="text"
               value={tile.content.title}
               onChange={(event) => onInlineTitleChange(tile.id, event.target.value)}
+              onPointerDown={(event) => event.stopPropagation()}
               aria-label={`Section title ${tile.content.title}`}
               placeholder="Section title"
               className="w-full bg-transparent text-[19px] font-bold tracking-[-0.025em] text-[#0F0F11] rounded-lg px-1.5 py-0.5 -mx-1.5 border border-transparent hover:border-zinc-200 focus:border-zinc-300 focus:bg-zinc-50 focus:outline-none transition-colors"
@@ -192,8 +264,9 @@ export function TileCard({
           )}
         </div>
 
-        {isEditMode ? (
+        {isEditMode && !isAnyDragging && !isOverlay ? (
           <div
+            data-no-drag="true"
             className="opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 transition-opacity absolute right-0 bottom-1.5 flex items-center gap-0.5 p-1 rounded-xl bg-zinc-900 text-white shadow-lg"
             onPointerDown={(event) => event.stopPropagation()}
           >
@@ -212,14 +285,20 @@ export function TileCard({
     );
   }
 
-  const dragProps = isEditMode ? { ...attributes, ...listeners } : {};
-
   const wrapInteractiveCard = (body: React.ReactNode, customBg?: string, isDarkCard = false) => {
     const className = `w-full h-full rounded-[24px] overflow-hidden relative ${
       isDarkCard ? 'kuro-tile-dark' : 'kuro-tile'
-    } ${isEditMode ? 'cursor-grab active:cursor-grabbing' : safeHref ? 'cursor-pointer' : ''}`;
+    } ${
+      isOverlay
+        ? 'cursor-grabbing'
+        : isEditMode
+          ? 'cursor-grab active:cursor-grabbing select-none'
+          : safeHref
+            ? 'cursor-pointer'
+            : ''
+    }`;
 
-    if (!isEditMode && safeHref) {
+    if (!isEditMode && !isOverlay && safeHref) {
       return (
         <a
           href={safeHref}
@@ -235,7 +314,6 @@ export function TileCard({
 
     return (
       <div
-        {...dragProps}
         style={customBg ? { backgroundColor: customBg } : undefined}
         className={className}
       >
@@ -264,9 +342,9 @@ export function TileCard({
 
     return (
       <div
-        ref={setNodeRef}
-        style={sortableStyle}
-        className={`${spanClasses} group/tile relative hover:z-30 focus-within:z-30`}
+        style={containerStyle}
+        onPointerDown={handlePointerDown}
+        className="group/tile hover:z-30 focus-within:z-30"
         data-testid={`tile-${tile.id}`}
         data-size={effectiveSize}
       >
@@ -288,9 +366,9 @@ export function TileCard({
 
     return (
       <div
-        ref={setNodeRef}
-        style={sortableStyle}
-        className={`${spanClasses} group/tile relative hover:z-30 focus-within:z-30`}
+        style={containerStyle}
+        onPointerDown={handlePointerDown}
+        className="group/tile hover:z-30 focus-within:z-30"
         data-testid={`tile-${tile.id}`}
         data-size={effectiveSize}
       >
@@ -356,9 +434,9 @@ export function TileCard({
 
     return (
       <div
-        ref={setNodeRef}
-        style={sortableStyle}
-        className={`${spanClasses} group/tile relative hover:z-30 focus-within:z-30`}
+        style={containerStyle}
+        onPointerDown={handlePointerDown}
+        className="group/tile hover:z-30 focus-within:z-30"
         data-testid={`tile-${tile.id}`}
         data-size={effectiveSize}
       >
@@ -373,15 +451,15 @@ export function TileCard({
   const cardTint = tile.content.backgroundTint || meta.defaultTint;
   const actionLabel = tile.content.actionLabel || meta.actionLabel;
   const previewImages = tile.content.previewImages?.filter(Boolean) || [];
-  const coverImage = tile.content.coverImageUrl;
+  const coverImage = tile.content.previewImage || tile.content.coverImageUrl;
 
   const badge = (
-    <span
-      style={{ backgroundColor: meta.iconBg, color: meta.iconColor }}
-      className="w-10 h-10 rounded-[12px] inline-flex items-center justify-center shadow-xs shrink-0"
-    >
-      <BrandIcon platform={platformId} className="w-5 h-5" />
-    </span>
+    <FaviconBadge
+      faviconUrl={tile.content.favicon}
+      platform={platformId}
+      iconBg={meta.iconBg}
+      iconColor={meta.iconColor}
+    />
   );
 
   const actionButton = (
@@ -510,9 +588,9 @@ export function TileCard({
 
   return (
     <div
-      ref={setNodeRef}
-      style={sortableStyle}
-      className={`${spanClasses} group/tile relative hover:z-30 focus-within:z-30`}
+      style={containerStyle}
+      onPointerDown={handlePointerDown}
+      className="group/tile hover:z-30 focus-within:z-30"
       data-testid={`tile-${tile.id}`}
       data-size={effectiveSize}
     >

@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
     });
 
   revalidatePath(`/${created.username}`);
+  revalidatePath(`/${created.username}/opengraph-image`);
 
   return NextResponse.json(created, { status: 201 });
 }

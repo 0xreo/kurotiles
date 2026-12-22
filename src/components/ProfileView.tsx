@@ -21,9 +21,8 @@ import {
 import {
   appendTile,
   removeTile,
-  reorderTilesForViewport,
-  resizeTileForViewport,
 } from '../lib/layout';
+import { clampX, getTileDimensions, GridRect, moveTile, normalizeLayout } from '../lib/gridEngine';
 import { ProfileSidebar } from './ProfileSidebar';
 import { TileGrid } from './TileGrid';
 import { DockSaveStatus, FloatingDock } from './FloatingDock';
@@ -218,20 +217,90 @@ export function ProfileView({
     }
   }
 
-  function handleReorder(activeId: string, overId: string) {
-    if (!canEdit) {
-      return;
-    }
-    const nextTiles = reorderTilesForViewport(doc.tiles, activeId, overId, viewport);
-    void persistDocument({ ...doc, tiles: nextTiles });
+  function applyGridLayoutToTiles(
+    sourceTiles: Tile[],
+    layoutMap: Record<string, GridRect>,
+    targetViewport: ViewportMode
+  ): Tile[] {
+    const orderedIds = Object.values(layoutMap)
+      .sort((a, b) => a.y - b.y || a.x - b.x)
+      .map((item) => item.id);
+    const orderLookup = new Map<string, number>();
+    orderedIds.forEach((id, index) => orderLookup.set(id, index));
+
+    return sourceTiles.map((tile) => {
+      const rect = layoutMap[tile.id];
+      if (!rect) {
+        return tile;
+      }
+      return {
+        ...tile,
+        layouts: {
+          ...tile.layouts,
+          [targetViewport]: {
+            ...tile.layouts[targetViewport],
+            x: rect.x,
+            y: rect.y,
+            order: orderLookup.get(tile.id) ?? tile.layouts[targetViewport].order,
+          },
+        },
+      };
+    });
   }
 
-  function handleResize(tileId: string, size: TileSize) {
+  function handleLayoutCommit(layoutMap: Record<string, GridRect>) {
     if (!canEdit) {
       return;
     }
-    const nextTiles = resizeTileForViewport(doc.tiles, tileId, size, viewport);
-    void persistDocument({ ...doc, tiles: nextTiles });
+    const nextTiles = applyGridLayoutToTiles(doc.tiles, layoutMap, viewport);
+    persistDocument({ ...doc, tiles: nextTiles });
+  }
+
+  function handleResize(tileId: string, size: TileSize, cols: number) {
+    if (!canEdit) {
+      return;
+    }
+    const currentLayout = normalizeLayout(doc.tiles, viewport, cols);
+    const targetRect = currentLayout[tileId];
+    const resizedTiles = doc.tiles.map((tile) => {
+      if (tile.id !== tileId || tile.type === 'section') {
+        return tile;
+      }
+      const nextTile: Tile = {
+        ...tile,
+        layouts: {
+          ...tile.layouts,
+          [viewport]: {
+            ...tile.layouts[viewport],
+            size,
+          },
+        },
+      };
+      const { w } = getTileDimensions(nextTile, viewport, cols);
+      const clampedX = clampX(targetRect?.x ?? tile.layouts[viewport].x ?? 0, w, cols);
+      return {
+        ...nextTile,
+        layouts: {
+          ...nextTile.layouts,
+          [viewport]: {
+            ...nextTile.layouts[viewport],
+            x: clampedX,
+          },
+        },
+      };
+    });
+    const movedLayout = targetRect
+      ? moveTile(
+          resizedTiles,
+          tileId,
+          targetRect.x,
+          targetRect.y,
+          viewport,
+          cols
+        )
+      : normalizeLayout(resizedTiles, viewport, cols);
+    const finalTiles = applyGridLayoutToTiles(resizedTiles, movedLayout, viewport);
+    persistDocument({ ...doc, tiles: finalTiles });
   }
 
   function handleDelete(tileId: string) {
@@ -364,7 +433,7 @@ export function ProfileView({
 
   return (
     <div
-      className={`min-h-screen ${
+      className={`min-h-screen overflow-x-hidden ${
         viewport === 'mobile' ? 'bg-zinc-50/70' : 'bg-white'
       } transition-colors duration-200`}
     >
@@ -439,63 +508,43 @@ export function ProfileView({
             : 'max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 pt-8 lg:pt-10 pb-32'
         }
       >
-        {viewport === 'mobile' ? (
-          <div
-            className="w-full max-w-[390px] rounded-[40px] bg-white border border-black/8 shadow-[0_24px_64px_rgba(0,0,0,0.08)] px-5 pt-8 pb-10"
-            data-testid="mobile-frame"
+        <div
+          className={
+            viewport === 'mobile'
+              ? 'w-full max-w-[390px] rounded-[40px] bg-white border border-black/8 shadow-[0_24px_64px_rgba(0,0,0,0.08)] px-5 pt-8 pb-10'
+              : 'flex flex-col lg:flex-row gap-10 lg:gap-16 items-start'
+          }
+          data-testid={viewport === 'mobile' ? 'mobile-frame' : undefined}
+        >
+          <ProfileSidebar
+            profile={doc.profile}
+            viewport={viewport}
+            isEditMode={activeEditMode}
+            isDemo={isDemo}
+            avatarPreviewUrl={avatarPreviewUrl}
+            avatarUploadProgress={avatarUploadProgress}
+            onUpdateProfile={handleUpdateProfile}
+            onUploadAvatar={handleUploadAvatar}
+            onResetDemo={() => void handleResetDemo()}
+          />
+
+          <section
+            className={viewport === 'mobile' ? 'w-full' : 'w-full flex-1 min-w-0'}
+            aria-label="Profile tiles grid"
           >
-            <ProfileSidebar
-              profile={doc.profile}
-              viewport="mobile"
-              isEditMode={activeEditMode}
-              isDemo={isDemo}
-              avatarPreviewUrl={avatarPreviewUrl}
-              avatarUploadProgress={avatarUploadProgress}
-              onUpdateProfile={handleUpdateProfile}
-              onUploadAvatar={handleUploadAvatar}
-              onResetDemo={() => void handleResetDemo()}
-            />
             <TileGrid
               tiles={doc.tiles}
-              viewport="mobile"
+              viewport={viewport}
               isEditMode={activeEditMode}
-              onReorder={handleReorder}
+              onLayoutCommit={handleLayoutCommit}
               onResize={handleResize}
               onEdit={handleOpenEdit}
               onDelete={handleDelete}
               onInlineTitleChange={handleInlineTitleChange}
               onQuickAddLink={() => handleOpenCreate('link')}
             />
-          </div>
-        ) : (
-          <div className="flex flex-col lg:flex-row gap-10 lg:gap-16 items-start">
-            <ProfileSidebar
-              profile={doc.profile}
-              viewport="desktop"
-              isEditMode={activeEditMode}
-              isDemo={isDemo}
-              avatarPreviewUrl={avatarPreviewUrl}
-              avatarUploadProgress={avatarUploadProgress}
-              onUpdateProfile={handleUpdateProfile}
-              onUploadAvatar={handleUploadAvatar}
-              onResetDemo={() => void handleResetDemo()}
-            />
-
-            <section className="w-full flex-1 min-w-0" aria-label="Profile tiles grid">
-              <TileGrid
-                tiles={doc.tiles}
-                viewport="desktop"
-                isEditMode={activeEditMode}
-                onReorder={handleReorder}
-                onResize={handleResize}
-                onEdit={handleOpenEdit}
-                onDelete={handleDelete}
-                onInlineTitleChange={handleInlineTitleChange}
-                onQuickAddLink={() => handleOpenCreate('link')}
-              />
-            </section>
-          </div>
-        )}
+          </section>
+        </div>
       </main>
 
       {canEdit ? (
@@ -519,6 +568,7 @@ export function ProfileView({
             onClose={() => setModal((prev) => ({ ...prev, open: false, tile: null }))}
             onSave={handleSaveModal}
             onUploadImage={(file, onProgress) => uploadImage(file, { isDemo, onProgress })}
+            canScrapeMetadata={!isDemo && Boolean(currentUser)}
           />
         </>
       ) : null}

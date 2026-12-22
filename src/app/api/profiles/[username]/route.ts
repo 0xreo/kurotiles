@@ -21,6 +21,9 @@ function extractUploadThingKeys(avatarUrl: string | null | undefined, tiles: Til
     if (tile.content.coverImageUrl) {
       urls.push(tile.content.coverImageUrl);
     }
+    if (tile.content.previewImage) {
+      urls.push(tile.content.previewImage);
+    }
     if (tile.content.previewImages) {
       for (const img of tile.content.previewImages) {
         urls.push(img);
@@ -176,6 +179,7 @@ export async function PATCH(
     });
 
   revalidatePath(`/${normalized}`);
+  revalidatePath(`/${normalized}/opengraph-image`);
 
   return NextResponse.json(updated);
 }

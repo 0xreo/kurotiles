@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Upload, X, MapPin } from 'lucide-react';
+import { Loader2, MapPin, RefreshCw, Upload, X } from 'lucide-react';
 import { NoteTone, PlatformId, Tile, TileSize, TileType } from '../types/kurotiles';
 import { CITY_PRESETS, inspectLinkUrl, PLATFORM_REGISTRY, TINT_SWATCHES } from '../lib/platforms';
 import { sanitizeUrl } from '../lib/validation';
@@ -26,6 +26,7 @@ interface TileEditorModalProps {
     file: File,
     onProgress?: (progress: number) => void
   ) => Promise<{ url: string; byteSize: number; mimeType: string }>;
+  canScrapeMetadata?: boolean;
 }
 
 const NOTE_TONES: Array<{ value: NoteTone; label: string; bg: string; ring: string }> = [
@@ -44,6 +45,8 @@ const MODAL_TITLES: Record<TileType, string> = {
   map: 'Map Tile',
   section: 'Section Header',
 };
+
+const WALLED_GARDEN_PLATFORMS = new Set<PlatformId>(['x', 'instagram', 'tiktok', 'linkedin']);
 
 function defaultSizeForType(type: TileType): TileSize {
   if (type === 'section') {
@@ -73,6 +76,7 @@ export function TileEditorModal({
   onClose,
   onSave,
   onUploadImage,
+  canScrapeMetadata = false,
 }: TileEditorModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
@@ -87,6 +91,8 @@ export function TileEditorModal({
   const [hasCustomTint, setHasCustomTint] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [coverImageUrl, setCoverImageUrl] = useState('');
+  const [previewImage, setPreviewImage] = useState('');
+  const [favicon, setFavicon] = useState('');
   const [caption, setCaption] = useState('');
   const [locationLabel, setLocationLabel] = useState('Kolkata, India');
   const [latitude, setLatitude] = useState(22.5726);
@@ -98,6 +104,12 @@ export function TileEditorModal({
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadTarget, setUploadTarget] = useState<'photo' | 'cover' | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isFetchingMetadata, setIsFetchingMetadata] = useState(false);
+  const [manualTitle, setManualTitle] = useState(false);
+  const [manualSubtitle, setManualSubtitle] = useState(false);
+  const [manualCover, setManualCover] = useState(false);
+  const lastScrapedUrlRef = useRef<string>('');
+  const initialUrlRef = useRef<string>('');
 
   useEffect(() => {
     if (!open) {
@@ -105,7 +117,14 @@ export function TileEditorModal({
     }
     setError(null);
     setUploadStatus(null);
+    setIsFetchingMetadata(false);
+    setManualTitle(false);
+    setManualSubtitle(false);
+    setManualCover(false);
     if (mode === 'edit' && initialTile) {
+      const initialClean = inspectLinkUrl(initialTile.content.url || '').cleanUrl || '';
+      initialUrlRef.current = initialClean;
+      lastScrapedUrlRef.current = initialClean;
       setUrl(initialTile.content.url || '');
       setTitle(initialTile.content.title || '');
       setSubtitle(initialTile.content.subtitle || '');
@@ -116,6 +135,8 @@ export function TileEditorModal({
       setHasCustomTint(Boolean(initialTile.content.backgroundTint));
       setImageUrl(initialTile.content.imageUrl || '');
       setCoverImageUrl(initialTile.content.coverImageUrl || '');
+      setPreviewImage(initialTile.content.previewImage || '');
+      setFavicon(initialTile.content.favicon || '');
       setCaption(initialTile.content.caption || '');
       setLocationLabel(initialTile.content.locationLabel || 'Kolkata, India');
       setLatitude(initialTile.content.latitude ?? 22.5726);
@@ -124,6 +145,8 @@ export function TileEditorModal({
       setSize(initialTile.layouts.desktop.size);
       return;
     }
+    initialUrlRef.current = '';
+    lastScrapedUrlRef.current = '';
     setUrl('');
     setTitle('');
     setSubtitle('');
@@ -134,6 +157,8 @@ export function TileEditorModal({
     setHasCustomTint(false);
     setImageUrl('');
     setCoverImageUrl('');
+    setPreviewImage('');
+    setFavicon('');
     setCaption('');
     setLocationLabel('Kolkata, India');
     setLatitude(22.5726);
@@ -144,22 +169,75 @@ export function TileEditorModal({
 
   const detected = useMemo(() => inspectLinkUrl(url), [url]);
 
+  async function scrapeWebsiteMetadata(targetUrl: string, force: boolean = false) {
+    if (!canScrapeMetadata || tileType !== 'link') {
+      return;
+    }
+    const info = inspectLinkUrl(targetUrl);
+    if (!info.cleanUrl || WALLED_GARDEN_PLATFORMS.has(info.platform)) {
+      return;
+    }
+    if (!force && lastScrapedUrlRef.current === info.cleanUrl) {
+      return;
+    }
+    lastScrapedUrlRef.current = info.cleanUrl;
+    setIsFetchingMetadata(true);
+    try {
+      const response = await fetch('/api/metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: info.cleanUrl }),
+      });
+      if (!response.ok) {
+        return;
+      }
+      const data = (await response.json()) as {
+        title?: string | null;
+        description?: string | null;
+        image?: string | null;
+        favicon?: string | null;
+      };
+      if (data.title && (!manualTitle || force)) {
+        setTitle(data.title);
+      }
+      if (data.description && (!manualSubtitle || force)) {
+        setSubtitle(data.description);
+      }
+      if (data.image && (!manualCover || force)) {
+        setPreviewImage(data.image);
+      }
+      if (data.favicon) {
+        setFavicon(data.favicon);
+      }
+    } catch {
+      void 0;
+    } finally {
+      setIsFetchingMetadata(false);
+    }
+  }
+
   function handleUrlChange(nextUrl: string) {
     setUrl(nextUrl);
     setError(null);
     const info = inspectLinkUrl(nextUrl);
+    const nextClean = info.cleanUrl || '';
+    if (nextClean !== lastScrapedUrlRef.current) {
+      setPreviewImage('');
+      setFavicon('');
+    }
     if (info.cleanUrl) {
+      const domainChanged = info.platform !== platform;
       setPlatform(info.platform);
-      if (!hasCustomTint) {
+      if (!hasCustomTint || domainChanged) {
         setTint(info.meta.defaultTint);
       }
-      if (!actionLabel || mode === 'create') {
+      if (!actionLabel || mode === 'create' || domainChanged) {
         setActionLabel(info.meta.actionLabel);
       }
-      if (!handle || mode === 'create') {
+      if (!handle || mode === 'create' || domainChanged) {
         setHandle(info.suggestedHandle);
       }
-      if (!title || mode === 'create') {
+      if ((!title || mode === 'create') && !manualTitle) {
         setTitle(info.suggestedTitle);
       }
     }
@@ -231,6 +309,8 @@ export function TileEditorModal({
           actionLabel: actionLabel.trim() || meta.actionLabel,
           backgroundTint: tint,
           coverImageUrl: coverImageUrl || undefined,
+          previewImage: previewImage || undefined,
+          favicon: favicon || undefined,
           previewImages: initialTile?.content.previewImages,
         },
       });
@@ -357,15 +437,39 @@ export function TileEditorModal({
                     <label htmlFor="tile-url" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
                       URL
                     </label>
-                    <input
-                      id="tile-url"
-                      type="text"
-                      value={url}
-                      onChange={(event) => handleUrlChange(event.target.value)}
-                      placeholder="https://github.com/username"
-                      autoFocus
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
-                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="tile-url"
+                        type="text"
+                        value={url}
+                        onChange={(event) => handleUrlChange(event.target.value)}
+                        onBlur={() => void scrapeWebsiteMetadata(url)}
+                        placeholder="https://github.com/username"
+                        autoFocus
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      />
+                      {canScrapeMetadata && detected.cleanUrl && !WALLED_GARDEN_PLATFORMS.has(detected.platform) ? (
+                        <button
+                          type="button"
+                          onClick={() => void scrapeWebsiteMetadata(url, true)}
+                          disabled={isFetchingMetadata}
+                          title="Refresh preview"
+                          aria-label="Refresh preview"
+                          className="w-10 h-10 rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          {isFetchingMetadata ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <RefreshCw className="w-4 h-4" />
+                          )}
+                        </button>
+                      ) : null}
+                    </div>
+                    {isFetchingMetadata ? (
+                      <p className="mt-1.5 text-[11.5px] text-zinc-400">
+                        Fetching page details...
+                      </p>
+                    ) : null}
                     {detected.cleanUrl ? (
                       <div
                         style={{ backgroundColor: tint }}
@@ -410,7 +514,10 @@ export function TileEditorModal({
                         id="tile-title"
                         type="text"
                         value={title}
-                        onChange={(event) => setTitle(event.target.value)}
+                        onChange={(event) => {
+                          setTitle(event.target.value);
+                          setManualTitle(event.target.value.trim().length > 0);
+                        }}
                         placeholder="GitHub"
                         className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
                       />
@@ -452,7 +559,10 @@ export function TileEditorModal({
                         id="tile-subtitle"
                         type="text"
                         value={subtitle}
-                        onChange={(event) => setSubtitle(event.target.value)}
+                        onChange={(event) => {
+                          setSubtitle(event.target.value);
+                          setManualSubtitle(event.target.value.trim().length > 0);
+                        }}
                         placeholder="Optional note"
                         className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
                       />
@@ -491,7 +601,10 @@ export function TileEditorModal({
                       {coverImageUrl && !isUploading ? (
                         <button
                           type="button"
-                          onClick={() => setCoverImageUrl('')}
+                          onClick={() => {
+                            setCoverImageUrl('');
+                            setManualCover(false);
+                          }}
                           className="text-[12px] text-zinc-500 hover:text-zinc-900 cursor-pointer"
                         >
                           Remove

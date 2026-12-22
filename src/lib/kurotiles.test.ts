@@ -10,6 +10,7 @@ import {
   resizeTileForViewport,
 } from './layout';
 import { parseRoute } from './router';
+import { clampX, collides, computeRowMetrics, moveTile, normalizeLayout } from './gridEngine';
 import { Tile } from '../types/kurotiles';
 
 function sampleTiles(): Tile[] {
@@ -152,4 +153,26 @@ test('template registry provides 2 to 3 templates for every profession and build
   assert.equal(ghTile?.content.url, 'https://github.com/novadev');
   const mapTile = customized.tiles.find((t) => t.type === 'map');
   assert.equal(mapTile?.content.locationLabel, 'Berlin, Germany');
+});
+
+test('gridEngine clamps, normalizes, moves without overlap, and computes section row metrics', () => {
+  assert.equal(clampX(-2, 2, 4), 0);
+  assert.equal(clampX(3, 2, 4), 2);
+  assert.equal(collides({ x: 0, y: 0, w: 2, h: 1 }, { x: 1, y: 0, w: 1, h: 1 }), true);
+  assert.equal(collides({ x: 0, y: 0, w: 2, h: 1 }, { x: 2, y: 0, w: 1, h: 1 }), false);
+
+  const tiles = sampleTiles();
+  const normalized = normalizeLayout(tiles, 'desktop', 4);
+  assert.equal(normalized.a.x, 0);
+  assert.equal(normalized.b.x, 1);
+
+  const moved = moveTile(tiles, 'c', 0, 0, 'desktop', 4);
+  assert.equal(moved.c.x, 0);
+  assert.equal(moved.c.y, 0);
+  assert.equal(collides(moved.c, moved.a), false);
+  assert.equal(collides(moved.c, moved.b), false);
+
+  const metrics = computeRowMetrics(moved, 176, 20);
+  assert.ok(metrics.totalHeight >= 176);
+  assert.equal(metrics.pointerYToRow(10), 0);
 });

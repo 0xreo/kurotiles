@@ -22,6 +22,8 @@ export type NoteTone = 'white' | 'blue' | 'pink' | 'mint' | 'cream' | 'black';
 export interface TileLayoutState {
   size: TileSize;
   order: number;
+  x?: number;
+  y?: number;
 }
 
 export interface TileLayouts {
@@ -39,6 +41,8 @@ export interface TileContent {
   backgroundTint?: string;
   imageUrl?: string;
   coverImageUrl?: string;
+  previewImage?: string;
+  favicon?: string;
   previewImages?: string[];
   caption?: string;
   locationLabel?: string;

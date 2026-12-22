@@ -70,6 +70,8 @@ export const noteToneSchema = z.enum(['white', 'blue', 'pink', 'mint', 'cream', 
 export const tileLayoutStateSchema = z.object({
   size: tileSizeSchema,
   order: z.number().int().min(0).max(500),
+  x: z.number().int().min(0).max(12).optional(),
+  y: z.number().int().min(0).max(500).optional(),
 });
 
 export const tileContentSchema = z.object({
@@ -82,6 +84,8 @@ export const tileContentSchema = z.object({
   backgroundTint: z.string().max(32).optional(),
   imageUrl: optionalSafeUrlSchema.optional(),
   coverImageUrl: optionalSafeUrlSchema.optional(),
+  previewImage: optionalSafeUrlSchema.optional(),
+  favicon: optionalSafeUrlSchema.optional(),
   previewImages: z.array(safeUrlSchema).max(12).optional(),
   caption: z.string().max(240).optional(),
   locationLabel: z.string().max(160).optional(),

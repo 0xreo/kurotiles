@@ -20,20 +20,20 @@ export function getEffectiveSize(tile: Tile, viewport: ViewportMode): TileSize {
 export function getGridSpanClasses(tile: Tile, viewport: ViewportMode): string {
   const size = getEffectiveSize(tile, viewport);
   if (tile.type === 'section') {
-    return viewport === 'desktop' ? 'col-span-2 lg:col-span-4 row-span-2' : 'col-span-2 row-span-2';
+    return viewport === 'desktop' ? 'col-span-2 lg:col-span-4 row-span-1' : 'col-span-2 row-span-1';
   }
   switch (size) {
     case '4x1':
-      return viewport === 'desktop' ? 'col-span-2 lg:col-span-4 row-span-4' : 'col-span-2 row-span-4';
+      return viewport === 'desktop' ? 'col-span-2 lg:col-span-4 row-span-2' : 'col-span-2 row-span-2';
     case '2x2':
-      return 'col-span-2 row-span-8';
-    case '2x1':
       return 'col-span-2 row-span-4';
+    case '2x1':
+      return 'col-span-2 row-span-2';
     case '1x2':
-      return 'col-span-1 row-span-8';
+      return 'col-span-1 row-span-4';
     case '1x1':
     default:
-      return 'col-span-1 row-span-4';
+      return 'col-span-1 row-span-2';
   }
 }
 
