@@ -69,7 +69,7 @@ export const noteToneSchema = z.enum(['white', 'blue', 'pink', 'mint', 'cream', 
 
 export const tileLayoutStateSchema = z.object({
   size: tileSizeSchema,
-  order: z.number().int().min(0).max(500),
+  order: z.number().int().min(0).max(500).optional(),
   x: z.number().int().min(0).max(12).optional(),
   y: z.number().int().min(0).max(500).optional(),
 });

@@ -21,7 +21,7 @@ export type NoteTone = 'white' | 'blue' | 'pink' | 'mint' | 'cream' | 'black';
 
 export interface TileLayoutState {
   size: TileSize;
-  order: number;
+  order?: number;
   x?: number;
   y?: number;
 }

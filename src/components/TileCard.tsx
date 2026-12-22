@@ -14,11 +14,14 @@ interface TileCardProps {
   tile: Tile;
   viewport: ViewportMode;
   isEditMode: boolean;
+  isMobileViewport?: boolean;
+  isSelected?: boolean;
   isAnyDragging?: boolean;
   isDraggedSlot?: boolean;
   isOverlay?: boolean;
   position?: PixelPosition;
   onTilePointerDown?: (tileId: string, event: React.PointerEvent<HTMLDivElement>) => void;
+  onDragHandlePointerDown?: (tileId: string, event: React.PointerEvent<HTMLButtonElement>) => void;
   onResize: (tileId: string, size: TileSize) => void;
   onEdit: (tile: Tile) => void;
   onDelete: (tileId: string) => void;
@@ -35,7 +38,7 @@ const NOTE_TONE_STYLES: Record<NoteTone, { bg: string; text: string; muted: stri
 };
 
 const TILE_TRANSITION =
-  'transform 240ms cubic-bezier(0.2, 0, 0, 1), width 240ms cubic-bezier(0.2, 0, 0, 1), height 240ms cubic-bezier(0.2, 0, 0, 1)';
+  'transform 220ms cubic-bezier(0.2, 0, 0, 1), width 220ms cubic-bezier(0.2, 0, 0, 1), height 220ms cubic-bezier(0.2, 0, 0, 1)';
 
 function SizeIcon({ size }: { size: TileSize }) {
   switch (size) {
@@ -118,11 +121,14 @@ export function TileCard({
   tile,
   viewport,
   isEditMode,
+  isMobileViewport = false,
+  isSelected = false,
   isAnyDragging = false,
   isDraggedSlot = false,
   isOverlay = false,
   position,
   onTilePointerDown,
+  onDragHandlePointerDown,
   onResize,
   onEdit,
   onDelete,
@@ -132,7 +138,12 @@ export function TileCard({
   const safeHref = tile.content.url ? sanitizeUrl(tile.content.url) : null;
 
   const containerStyle: React.CSSProperties = isOverlay
-    ? { width: '100%', height: '100%' }
+    ? {
+        width: '100%',
+        height: '100%',
+        WebkitTouchCallout: 'none',
+        WebkitUserSelect: 'none',
+      }
     : position
       ? {
           position: 'absolute',
@@ -142,7 +153,9 @@ export function TileCard({
           height: `${position.height}px`,
           transform: `translate3d(${position.left}px, ${position.top}px, 0)`,
           transition: TILE_TRANSITION,
-          zIndex: isDraggedSlot ? 1 : undefined,
+          zIndex: isDraggedSlot ? 1 : isSelected ? 20 : undefined,
+          WebkitTouchCallout: isEditMode ? 'none' : undefined,
+          WebkitUserSelect: isEditMode ? 'none' : undefined,
         }
       : {};
 
@@ -153,15 +166,51 @@ export function TileCard({
     onTilePointerDown(tile.id, event);
   };
 
+  const handleTileClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (isEditMode && !isOverlay) {
+      event.stopPropagation();
+    }
+  };
+
+  const renderMobileDragHandle = () => {
+    if (!isEditMode || !isMobileViewport || isOverlay || isAnyDragging) {
+      return null;
+    }
+    return (
+      <button
+        type="button"
+        data-drag-handle="true"
+        onPointerDown={(event) => {
+          event.stopPropagation();
+          onDragHandlePointerDown?.(tile.id, event);
+        }}
+        onClick={(event) => event.stopPropagation()}
+        style={{ touchAction: 'none' }}
+        aria-label={`Drag ${tile.content.title || 'tile'}`}
+        className={`w-8 h-8 rounded-full bg-white/90 backdrop-blur-md border border-black/10 shadow-sm text-zinc-600 flex items-center justify-center cursor-grab active:cursor-grabbing transition-opacity ${
+          tile.type === 'section'
+            ? 'shrink-0 ml-2'
+            : 'absolute top-2.5 right-2.5 z-30'
+        } ${isSelected ? 'opacity-100 ring-1 ring-indigo-500/30' : 'opacity-80'}`}
+      >
+        <GripVertical className="w-4 h-4" />
+      </button>
+    );
+  };
+
   const renderToolbar = () => {
-    if (!isEditMode || isAnyDragging || isOverlay) {
+    if (!isEditMode || isMobileViewport || isAnyDragging || isOverlay) {
       return null;
     }
 
     return (
       <div
         data-no-drag="true"
-        className="opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 transition-all duration-150 absolute -bottom-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-0.5 p-0.5 rounded-xl bg-zinc-900 text-white shadow-xl border border-white/10"
+        className={`${
+          isSelected
+            ? 'opacity-100'
+            : 'opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100'
+        } transition-all duration-150 absolute -bottom-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-0.5 p-0.5 rounded-xl bg-zinc-900 text-white shadow-xl border border-white/10`}
         onClick={(event) => event.stopPropagation()}
         onPointerDown={(event) => event.stopPropagation()}
       >
@@ -232,13 +281,16 @@ export function TileCard({
       <div
         style={containerStyle}
         onPointerDown={handlePointerDown}
+        onClick={handleTileClick}
         className={`group/tile flex items-end pb-1.5 hover:z-30 focus-within:z-30 ${
+          isEditMode ? 'select-none' : ''
+        } ${
           isOverlay ? 'cursor-grabbing bg-white/95 rounded-2xl px-3' : isEditMode ? 'cursor-grab active:cursor-grabbing' : ''
-        }`}
+        } ${isEditMode && !isOverlay && isSelected ? 'ring-2 ring-indigo-500/40 rounded-2xl px-2' : ''}`}
         data-testid={`tile-${tile.id}`}
       >
         <div className="relative flex items-center w-full">
-          {isEditMode && !isOverlay ? (
+          {isEditMode && !isMobileViewport && !isOverlay ? (
             <span
               className="hidden sm:flex absolute -left-6 top-1/2 -translate-y-1/2 p-1 rounded-md text-zinc-300 hover:text-zinc-700 opacity-0 group-hover/tile:opacity-100 transition-opacity shrink-0"
               aria-hidden="true"
@@ -262,9 +314,11 @@ export function TileCard({
               {tile.content.title}
             </h2>
           )}
+
+          {renderMobileDragHandle()}
         </div>
 
-        {isEditMode && !isAnyDragging && !isOverlay ? (
+        {isEditMode && !isMobileViewport && !isAnyDragging && !isOverlay ? (
           <div
             data-no-drag="true"
             className="opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 transition-opacity absolute right-0 bottom-1.5 flex items-center gap-0.5 p-1 rounded-xl bg-zinc-900 text-white shadow-lg"
@@ -289,8 +343,10 @@ export function TileCard({
     const className = `w-full h-full rounded-[24px] overflow-hidden relative ${
       isDarkCard ? 'kuro-tile-dark' : 'kuro-tile'
     } ${
+      isEditMode && !isOverlay && isSelected ? 'ring-2 ring-indigo-500/40' : ''
+    } ${
       isOverlay
-        ? 'cursor-grabbing'
+        ? 'cursor-grabbing select-none'
         : isEditMode
           ? 'cursor-grab active:cursor-grabbing select-none'
           : safeHref
@@ -344,11 +400,13 @@ export function TileCard({
       <div
         style={containerStyle}
         onPointerDown={handlePointerDown}
-        className="group/tile hover:z-30 focus-within:z-30"
+        onClick={handleTileClick}
+        className={`group/tile hover:z-30 focus-within:z-30 ${isEditMode ? 'select-none' : ''}`}
         data-testid={`tile-${tile.id}`}
         data-size={effectiveSize}
       >
         {wrapInteractiveCard(body, '#F4F4F5')}
+        {renderMobileDragHandle()}
         {renderToolbar()}
       </div>
     );
@@ -368,11 +426,13 @@ export function TileCard({
       <div
         style={containerStyle}
         onPointerDown={handlePointerDown}
-        className="group/tile hover:z-30 focus-within:z-30"
+        onClick={handleTileClick}
+        className={`group/tile hover:z-30 focus-within:z-30 ${isEditMode ? 'select-none' : ''}`}
         data-testid={`tile-${tile.id}`}
         data-size={effectiveSize}
       >
         {wrapInteractiveCard(body, '#EDF4EA')}
+        {renderMobileDragHandle()}
         {renderToolbar()}
       </div>
     );
@@ -436,11 +496,13 @@ export function TileCard({
       <div
         style={containerStyle}
         onPointerDown={handlePointerDown}
-        className="group/tile hover:z-30 focus-within:z-30"
+        onClick={handleTileClick}
+        className={`group/tile hover:z-30 focus-within:z-30 ${isEditMode ? 'select-none' : ''}`}
         data-testid={`tile-${tile.id}`}
         data-size={effectiveSize}
       >
         {wrapInteractiveCard(body, palette.bg, palette.isDark)}
+        {renderMobileDragHandle()}
         {renderToolbar()}
       </div>
     );
@@ -590,11 +652,12 @@ export function TileCard({
     <div
       style={containerStyle}
       onPointerDown={handlePointerDown}
-      className="group/tile hover:z-30 focus-within:z-30"
+      className={`group/tile hover:z-30 focus-within:z-30 ${isEditMode ? 'select-none' : ''}`}
       data-testid={`tile-${tile.id}`}
       data-size={effectiveSize}
     >
       {wrapInteractiveCard(linkBody, cardTint)}
+      {renderMobileDragHandle()}
       {renderToolbar()}
     </div>
   );

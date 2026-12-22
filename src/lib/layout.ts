@@ -3,7 +3,9 @@ import { Tile, TileSize, ViewportMode } from '../types/kurotiles';
 export const RESIZE_OPTIONS: TileSize[] = ['1x1', '2x1', '1x2', '2x2'];
 
 export function getSortedTiles(tiles: Tile[], viewport: ViewportMode): Tile[] {
-  return [...tiles].sort((a, b) => a.layouts[viewport].order - b.layouts[viewport].order);
+  return [...tiles].sort(
+    (a, b) => (a.layouts[viewport].order ?? 0) - (b.layouts[viewport].order ?? 0)
+  );
 }
 
 export function getEffectiveSize(tile: Tile, viewport: ViewportMode): TileSize {
@@ -104,8 +106,14 @@ export function resizeTileForViewport(
 }
 
 export function appendTile(tiles: Tile[], newTile: Tile): Tile[] {
-  const maxDesktop = tiles.reduce((max, tile) => Math.max(max, tile.layouts.desktop.order), -1);
-  const maxMobile = tiles.reduce((max, tile) => Math.max(max, tile.layouts.mobile.order), -1);
+  const maxDesktop = tiles.reduce(
+    (max, tile) => Math.max(max, tile.layouts.desktop.order ?? -1),
+    -1
+  );
+  const maxMobile = tiles.reduce(
+    (max, tile) => Math.max(max, tile.layouts.mobile.order ?? -1),
+    -1
+  );
 
   return [
     ...tiles,

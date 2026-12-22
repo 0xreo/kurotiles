@@ -18,15 +18,20 @@ import {
   saveProfile,
   uploadImage,
 } from '../services/profileService';
+import { removeTile } from '../lib/layout';
 import {
-  appendTile,
-  removeTile,
-} from '../lib/layout';
-import { clampX, getTileDimensions, GridRect, moveTile, normalizeLayout } from '../lib/gridEngine';
+  appendTileToViewport,
+  DESKTOP_COLS,
+  flattenSections,
+  GridSection,
+  MOBILE_COLS,
+  resizeTileInSections,
+} from '../lib/gridEngine';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import { ProfileSidebar } from './ProfileSidebar';
 import { TileGrid } from './TileGrid';
 import { DockSaveStatus, FloatingDock } from './FloatingDock';
+import { SelectedTileBar } from './SelectedTileBar';
 import { TileEditorModal } from './TileEditorModal';
 import { KurotilesLogo } from './KurotilesLogo';
 import { Toast, ToastState } from './Toast';
@@ -85,6 +90,7 @@ export function ProfileView({
   const { isMobileViewport, viewportReady } = useIsMobileViewport();
   const effectiveViewport: ViewportMode = isMobileViewport ? 'mobile' : editorViewport;
   const [isEditMode, setIsEditMode] = useState(canEdit);
+  const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
   const [saveStatus, setSaveStatus] = useState<DockSaveStatus>('idle');
@@ -106,6 +112,7 @@ export function ProfileView({
     setDoc(initialDocument);
     setEditorViewport('desktop');
     setIsEditMode(canEdit);
+    setSelectedTileId(null);
   }, [initialDocument.profile.handle, canEdit]);
 
   const showToast = useCallback((message: string, tone: ToastState['tone'] = 'success') => {
@@ -220,42 +227,11 @@ export function ProfileView({
     }
   }
 
-  function applyGridLayoutToTiles(
-    sourceTiles: Tile[],
-    layoutMap: Record<string, GridRect>,
-    targetViewport: ViewportMode
-  ): Tile[] {
-    const orderedIds = Object.values(layoutMap)
-      .sort((a, b) => a.y - b.y || a.x - b.x)
-      .map((item) => item.id);
-    const orderLookup = new Map<string, number>();
-    orderedIds.forEach((id, index) => orderLookup.set(id, index));
-
-    return sourceTiles.map((tile) => {
-      const rect = layoutMap[tile.id];
-      if (!rect) {
-        return tile;
-      }
-      return {
-        ...tile,
-        layouts: {
-          ...tile.layouts,
-          [targetViewport]: {
-            ...tile.layouts[targetViewport],
-            x: rect.x,
-            y: rect.y,
-            order: orderLookup.get(tile.id) ?? tile.layouts[targetViewport].order,
-          },
-        },
-      };
-    });
-  }
-
-  function handleLayoutCommit(layoutMap: Record<string, GridRect>) {
+  function handleSectionsCommit(sections: GridSection[], cols: number) {
     if (!canEdit) {
       return;
     }
-    const nextTiles = applyGridLayoutToTiles(doc.tiles, layoutMap, effectiveViewport);
+    const nextTiles = flattenSections(sections, doc.tiles, effectiveViewport, cols);
     persistDocument({ ...doc, tiles: nextTiles });
   }
 
@@ -263,52 +239,16 @@ export function ProfileView({
     if (!canEdit) {
       return;
     }
-    const currentLayout = normalizeLayout(doc.tiles, effectiveViewport, cols);
-    const targetRect = currentLayout[tileId];
-    const resizedTiles = doc.tiles.map((tile) => {
-      if (tile.id !== tileId || tile.type === 'section') {
-        return tile;
-      }
-      const nextTile: Tile = {
-        ...tile,
-        layouts: {
-          ...tile.layouts,
-          [effectiveViewport]: {
-            ...tile.layouts[effectiveViewport],
-            size,
-          },
-        },
-      };
-      const { w } = getTileDimensions(nextTile, effectiveViewport, cols);
-      const clampedX = clampX(targetRect?.x ?? tile.layouts[effectiveViewport].x ?? 0, w, cols);
-      return {
-        ...nextTile,
-        layouts: {
-          ...nextTile.layouts,
-          [effectiveViewport]: {
-            ...nextTile.layouts[effectiveViewport],
-            x: clampedX,
-          },
-        },
-      };
-    });
-    const movedLayout = targetRect
-      ? moveTile(
-          resizedTiles,
-          tileId,
-          targetRect.x,
-          targetRect.y,
-          effectiveViewport,
-          cols
-        )
-      : normalizeLayout(resizedTiles, effectiveViewport, cols);
-    const finalTiles = applyGridLayoutToTiles(resizedTiles, movedLayout, effectiveViewport);
+    const finalTiles = resizeTileInSections(doc.tiles, tileId, size, effectiveViewport, cols);
     persistDocument({ ...doc, tiles: finalTiles });
   }
 
   function handleDelete(tileId: string) {
     if (!canEdit) {
       return;
+    }
+    if (selectedTileId === tileId) {
+      setSelectedTileId(null);
     }
     const nextTiles = removeTile(doc.tiles, tileId);
     void persistDocument({ ...doc, tiles: nextTiles });
@@ -351,28 +291,27 @@ export function ProfileView({
     }
 
     if (payload.existingId) {
-      const nextTiles = doc.tiles.map((tile) => {
-        if (tile.id !== payload.existingId) {
-          return tile;
-        }
-        return {
-          ...tile,
-          content: payload.content,
-          layouts: {
-            ...tile.layouts,
-            [effectiveViewport]: {
-              ...tile.layouts[effectiveViewport],
-              size:
-                payload.type === 'section'
-                  ? effectiveViewport === 'desktop'
-                    ? '4x1'
-                    : '2x1'
-                  : payload.size,
-            },
-          },
-        };
-      });
-      void persistDocument({ ...doc, tiles: nextTiles });
+      const targetSize =
+        payload.type === 'section'
+          ? effectiveViewport === 'desktop'
+            ? '4x1'
+            : '2x1'
+          : payload.size;
+      const updatedContent = doc.tiles.map((tile) =>
+        tile.id === payload.existingId ? { ...tile, content: payload.content } : tile
+      );
+      const cols = effectiveViewport === 'mobile' ? MOBILE_COLS : DESKTOP_COLS;
+      const packedTiles =
+        payload.type === 'section'
+          ? updatedContent
+          : resizeTileInSections(
+              updatedContent,
+              payload.existingId,
+              targetSize,
+              effectiveViewport,
+              cols
+            );
+      void persistDocument({ ...doc, tiles: packedTiles });
       setModal((prev) => ({ ...prev, open: false, tile: null }));
       showToast('Tile updated');
       return;
@@ -392,8 +331,9 @@ export function ProfileView({
       },
     };
 
-    const nextTiles = appendTile(doc.tiles, created);
-    void persistDocument({ ...doc, tiles: nextTiles });
+    const withDesktop = appendTileToViewport(doc.tiles, created, 'desktop', DESKTOP_COLS);
+    const withBoth = appendTileToViewport(withDesktop, created, 'mobile', MOBILE_COLS);
+    void persistDocument({ ...doc, tiles: withBoth });
     setModal((prev) => ({ ...prev, open: false, tile: null }));
     showToast('Tile added');
   }
@@ -505,6 +445,11 @@ export function ProfileView({
       </div>
 
       <main
+        onClick={() => {
+          if (selectedTileId !== null) {
+            setSelectedTileId(null);
+          }
+        }}
         className={
           isMobileViewport
             ? 'w-full max-w-[440px] mx-auto px-4 pt-6 pb-32'
@@ -543,8 +488,11 @@ export function ProfileView({
               tiles={doc.tiles}
               viewport={effectiveViewport}
               viewportReady={viewportReady}
+              isMobileViewport={isMobileViewport}
               isEditMode={activeEditMode}
-              onLayoutCommit={handleLayoutCommit}
+              selectedTileId={selectedTileId}
+              onSelectTile={setSelectedTileId}
+              onSectionsCommit={handleSectionsCommit}
               onResize={handleResize}
               onEdit={handleOpenEdit}
               onDelete={handleDelete}
@@ -557,6 +505,20 @@ export function ProfileView({
 
       {canEdit ? (
         <>
+          {activeEditMode && isMobileViewport && selectedTileId ? (() => {
+            const selectedTile = doc.tiles.find((item) => item.id === selectedTileId);
+            return selectedTile ? (
+              <SelectedTileBar
+                tile={selectedTile}
+                cols={2}
+                onResize={handleResize}
+                onEdit={handleOpenEdit}
+                onDelete={handleDelete}
+                onClose={() => setSelectedTileId(null)}
+              />
+            ) : null;
+          })() : null}
+
           <FloatingDock
             viewport={effectiveViewport}
             showViewportToggle={!isMobileViewport}
@@ -566,7 +528,14 @@ export function ProfileView({
             onShare={() => void handleShare()}
             onAddTile={handleOpenCreate}
             onChangeViewport={setEditorViewport}
-            onToggleEditMode={() => setIsEditMode((prev) => !prev)}
+            onToggleEditMode={() => {
+              setIsEditMode((prev) => {
+                if (prev) {
+                  setSelectedTileId(null);
+                }
+                return !prev;
+              });
+            }}
           />
 
           <TileEditorModal

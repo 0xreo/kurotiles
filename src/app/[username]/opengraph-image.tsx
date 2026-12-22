@@ -109,8 +109,8 @@ function sortDesktopTiles(tiles: Tile[]): Tile[] {
       if (typeof ax === 'number' && typeof bx === 'number' && ax !== bx) {
         return ax - bx;
       }
-      const ao = a.tile.layouts.desktop.order;
-      const bo = b.tile.layouts.desktop.order;
+      const ao = a.tile.layouts.desktop.order ?? Number.MAX_SAFE_INTEGER;
+      const bo = b.tile.layouts.desktop.order ?? Number.MAX_SAFE_INTEGER;
       if (ao !== bo) {
         return ao - bo;
       }
