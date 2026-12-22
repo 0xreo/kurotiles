@@ -15,10 +15,13 @@ import {
 } from 'lucide-react';
 import { TileType, ViewportMode } from '../types/kurotiles';
 
+export type DockSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+
 interface FloatingDockProps {
   viewport: ViewportMode;
   isEditMode: boolean;
   copiedShare: boolean;
+  saveStatus?: DockSaveStatus;
   onShare: () => void;
   onAddTile: (type: TileType) => void;
   onChangeViewport: (mode: ViewportMode) => void;
@@ -37,6 +40,7 @@ export function FloatingDock({
   viewport,
   isEditMode,
   copiedShare,
+  saveStatus = 'idle',
   onShare,
   onAddTile,
   onChangeViewport,
@@ -139,6 +143,23 @@ export function FloatingDock({
             </>
           )}
         </button>
+        {saveStatus !== 'idle' ? (
+          <span
+            className={`px-2 text-[11.5px] font-medium whitespace-nowrap shrink-0 ${
+              saveStatus === 'error'
+                ? 'text-rose-600'
+                : saveStatus === 'saving'
+                  ? 'text-zinc-400'
+                  : 'text-emerald-600'
+            }`}
+          >
+            {saveStatus === 'saving'
+              ? 'Saving…'
+              : saveStatus === 'saved'
+                ? 'Saved'
+                : 'Save failed'}
+          </span>
+        ) : null}
       </div>
     </nav>
   );

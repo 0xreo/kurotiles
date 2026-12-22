@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import {
   AlertCircle,
   ArrowLeft,
@@ -21,13 +22,13 @@ import {
   TemplateFieldValues,
   TemplatePreviewCell,
 } from '../lib/templates';
-import { CreateProfileSeed, isHandleAvailable } from '../services/profileService';
+import { checkHandleAvailability, CreateProfileSeed } from '../services/profileService';
 import { KurotilesLogo } from './KurotilesLogo';
 
 interface OnboardingWizardProps {
   currentUser: AuthUser;
   prefillHandle: string;
-  onComplete: (handle: string, seed?: CreateProfileSeed) => Promise<void>;
+  onComplete: (handle: string, turnstileToken: string, seed?: CreateProfileSeed) => Promise<void>;
   onSignOut: () => Promise<void>;
   onBackHome: () => void;
 }
@@ -113,6 +114,9 @@ export function OnboardingWizard({
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('dev-minimal');
   const [fieldValues, setFieldValues] = useState<TemplateFieldValues>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileInstance | null>(null);
 
   const normalizedHandle = normalizeHandle(rawHandle);
   const templates = useMemo(() => getTemplatesForProfession(profession), [profession]);
@@ -152,31 +156,48 @@ export function OnboardingWizard({
     setHandleStatus('checking');
     setHandleError('');
 
-    void isHandleAvailable(normalizedHandle).then((available) => {
-      if (!active) {
-        return;
-      }
-      if (available) {
-        setHandleStatus('available');
-        setHandleError('');
-      } else {
-        setHandleStatus('invalid');
-        setHandleError('This username is already taken');
-      }
-    });
+    const timer = window.setTimeout(() => {
+      void checkHandleAvailability(normalizedHandle).then((result) => {
+        if (!active) {
+          return;
+        }
+        if (result.available) {
+          setHandleStatus('available');
+          setHandleError('');
+        } else {
+          setHandleStatus('invalid');
+          setHandleError(result.reason || 'This username is already taken');
+        }
+      });
+    }, 250);
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
   }, [rawHandle, normalizedHandle]);
+
+  useEffect(() => {
+    setTurnstileToken('');
+    setSubmitError(null);
+  }, [step]);
 
   async function handleStartBlank() {
     if (handleStatus !== 'available' || isSubmitting) {
       return;
     }
+    if (!turnstileToken) {
+      setSubmitError('Complete the verification check to continue.');
+      return;
+    }
+    setSubmitError(null);
     setIsSubmitting(true);
     try {
-      await onComplete(normalizedHandle);
+      await onComplete(normalizedHandle, turnstileToken);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Unable to create your page.');
+      setTurnstileToken('');
+      turnstileRef.current?.reset();
     } finally {
       setIsSubmitting(false);
     }
@@ -186,6 +207,11 @@ export function OnboardingWizard({
     if (handleStatus !== 'available' || isSubmitting) {
       return;
     }
+    if (!turnstileToken) {
+      setSubmitError('Complete the verification check to continue.');
+      return;
+    }
+    setSubmitError(null);
     setIsSubmitting(true);
     try {
       const built = activeTemplate.build(
@@ -193,7 +219,11 @@ export function OnboardingWizard({
         skipValues ? {} : fieldValues,
         profession === 'other' ? customProfession : undefined
       );
-      await onComplete(normalizedHandle, built);
+      await onComplete(normalizedHandle, turnstileToken, built);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Unable to create your page.');
+      setTurnstileToken('');
+      turnstileRef.current?.reset();
     } finally {
       setIsSubmitting(false);
     }
@@ -361,9 +391,9 @@ export function OnboardingWizard({
                   <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <button
                       type="button"
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || !turnstileToken}
                       onClick={() => void handleStartBlank()}
-                      className="text-left rounded-[22px] bg-[#FAFAFB] hover:bg-white border border-black/8 hover:border-zinc-900 p-6 transition-all shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_10px_24px_rgba(0,0,0,0.06)] cursor-pointer flex flex-col justify-between min-h-[188px] group"
+                      className="text-left rounded-[22px] bg-[#FAFAFB] hover:bg-white border border-black/8 hover:border-zinc-900 p-6 transition-all shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_10px_24px_rgba(0,0,0,0.06)] cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed flex flex-col justify-between min-h-[188px] group"
                     >
                       <span className="w-11 h-11 rounded-[14px] bg-white border border-black/6 text-zinc-900 inline-flex items-center justify-center group-hover:scale-105 transition-transform">
                         <SquarePlus className="w-5 h-5" />
@@ -396,6 +426,27 @@ export function OnboardingWizard({
                         </p>
                       </div>
                     </button>
+                  </div>
+
+                  <div className="mt-5 flex flex-col items-center gap-2">
+                    <Turnstile
+                      ref={turnstileRef}
+                      siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''}
+                      onSuccess={(token) => {
+                        setTurnstileToken(token);
+                        setSubmitError(null);
+                      }}
+                      onExpire={() => setTurnstileToken('')}
+                      onError={() => {
+                        setTurnstileToken('');
+                        setSubmitError('Verification check failed to load.');
+                      }}
+                    />
+                    {submitError ? (
+                      <p role="alert" className="text-[12.5px] font-medium text-rose-600">
+                        {submitError}
+                      </p>
+                    ) : null}
                   </div>
                 </motion.div>
               ) : null}
@@ -622,19 +673,40 @@ export function OnboardingWizard({
                     })}
                   </div>
 
-                  <div className="mt-6 flex flex-col gap-2.5">
+                  <div className="mt-5 flex flex-col items-center gap-2">
+                    <Turnstile
+                      ref={turnstileRef}
+                      siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ''}
+                      onSuccess={(token) => {
+                        setTurnstileToken(token);
+                        setSubmitError(null);
+                      }}
+                      onExpire={() => setTurnstileToken('')}
+                      onError={() => {
+                        setTurnstileToken('');
+                        setSubmitError('Verification check failed to load.');
+                      }}
+                    />
+                    {submitError ? (
+                      <p role="alert" className="text-[12.5px] font-medium text-rose-600">
+                        {submitError}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-5 flex flex-col gap-2.5">
                     <button
                       type="submit"
-                      disabled={isSubmitting}
-                      className="w-full py-3.5 px-5 rounded-[14px] bg-[#6C7CFF] hover:bg-[#5B6CF0] text-white text-[15px] font-semibold shadow-[0_10px_24px_rgba(108,124,255,0.24)] transition-all disabled:opacity-45 cursor-pointer"
+                      disabled={isSubmitting || !turnstileToken}
+                      className="w-full py-3.5 px-5 rounded-[14px] bg-[#6C7CFF] hover:bg-[#5B6CF0] text-white text-[15px] font-semibold shadow-[0_10px_24px_rgba(108,124,255,0.24)] transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                     >
                       {isSubmitting ? 'Creating your page...' : 'Create my KuroTile'}
                     </button>
                     <button
                       type="button"
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || !turnstileToken}
                       onClick={() => void handleFinishTemplate(true)}
-                      className="w-full py-2.5 px-5 rounded-[12px] text-[13.5px] font-semibold text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
+                      className="w-full py-2.5 px-5 rounded-[12px] text-[13.5px] font-semibold text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
                       Skip for now
                     </button>

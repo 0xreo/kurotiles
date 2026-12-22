@@ -19,7 +19,7 @@ import {
 } from '../lib/layout';
 import { ProfileSidebar } from './ProfileSidebar';
 import { TileGrid } from './TileGrid';
-import { FloatingDock } from './FloatingDock';
+import { DockSaveStatus, FloatingDock } from './FloatingDock';
 import { TileEditorModal } from './TileEditorModal';
 import { KurotilesLogo } from './KurotilesLogo';
 import { Toast, ToastState } from './Toast';
@@ -66,6 +66,7 @@ export function ProfileView({
   const [isEditMode, setIsEditMode] = useState(canEdit);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<DockSaveStatus>('idle');
   const [modal, setModal] = useState<ModalState>({
     open: false,
     mode: 'create',
@@ -75,6 +76,8 @@ export function ProfileView({
 
   const toastTimerRef = useRef<number | null>(null);
   const shareTimerRef = useRef<number | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const savedClearTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setDoc(initialDocument);
@@ -100,25 +103,58 @@ export function ProfileView({
       if (shareTimerRef.current !== null) {
         window.clearTimeout(shareTimerRef.current);
       }
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+      if (savedClearTimerRef.current !== null) {
+        window.clearTimeout(savedClearTimerRef.current);
+      }
     };
   }, []);
 
-  const persistDocument = useCallback(
+  const isDemo = doc.profile.handle === DEMO_HANDLE;
+
+  const commitSave = useCallback(
     async (nextDoc: ProfileDocument) => {
-      setDoc(nextDoc);
-      onDocumentChange(nextDoc);
+      setSaveStatus('saving');
+      if (savedClearTimerRef.current !== null) {
+        window.clearTimeout(savedClearTimerRef.current);
+      }
       try {
         await saveProfile(nextDoc);
+        setSaveStatus('saved');
+        savedClearTimerRef.current = window.setTimeout(() => {
+          setSaveStatus('idle');
+        }, 2000);
       } catch (err) {
+        setSaveStatus('error');
         const message = err instanceof Error ? err.message : 'Unable to save changes.';
         showToast(message, 'error');
       }
     },
-    [onDocumentChange, showToast]
+    [showToast]
+  );
+
+  const persistDocument = useCallback(
+    (nextDoc: ProfileDocument, immediate: boolean = false) => {
+      setDoc(nextDoc);
+      onDocumentChange(nextDoc);
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+      if (immediate || isDemo) {
+        void commitSave(nextDoc);
+        return;
+      }
+      setSaveStatus('saving');
+      saveTimerRef.current = window.setTimeout(() => {
+        void commitSave(nextDoc);
+      }, 600);
+    },
+    [commitSave, isDemo, onDocumentChange]
   );
 
   const activeEditMode = canEdit && isEditMode;
-  const isDemo = doc.profile.handle === DEMO_HANDLE;
 
   function handleUpdateProfile(patch: Partial<Profile>) {
     if (!canEdit) {
@@ -136,12 +172,12 @@ export function ProfileView({
       return;
     }
     try {
-      const uploaded = await uploadImage(file);
+      const uploaded = await uploadImage(file, { isDemo });
       const nextDoc: ProfileDocument = {
         ...doc,
         profile: { ...doc.profile, avatarUrl: uploaded.url },
       };
-      await persistDocument(nextDoc);
+      persistDocument(nextDoc, true);
       showToast('Avatar updated');
     } catch {
       showToast('Could not update avatar', 'error');
@@ -430,6 +466,7 @@ export function ProfileView({
             viewport={viewport}
             isEditMode={activeEditMode}
             copiedShare={copiedShare}
+            saveStatus={saveStatus}
             onShare={() => void handleShare()}
             onAddTile={handleOpenCreate}
             onChangeViewport={setViewport}
@@ -443,7 +480,7 @@ export function ProfileView({
             initialTile={modal.tile}
             onClose={() => setModal((prev) => ({ ...prev, open: false, tile: null }))}
             onSave={handleSaveModal}
-            onUploadImage={uploadImage}
+            onUploadImage={(file) => uploadImage(file, { isDemo })}
           />
         </>
       ) : null}

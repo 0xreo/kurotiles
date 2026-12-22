@@ -39,11 +39,10 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-export async function compressImageToWebP(
+async function renderScaledCanvas(
   file: File,
-  maxDimension: number = MAX_DIMENSION,
-  quality: number = WEBP_QUALITY
-): Promise<CompressedImageResult> {
+  maxDimension: number
+): Promise<{ canvas: HTMLCanvasElement | null; sourceUrl: string; width: number; height: number }> {
   const sourceUrl = await readFileAsDataUrl(file);
   const image = await loadImage(sourceUrl);
 
@@ -59,15 +58,38 @@ export async function compressImageToWebP(
   const context = canvas.getContext('2d');
   if (!context) {
     return {
-      dataUrl: sourceUrl,
+      canvas: null,
+      sourceUrl,
       width: image.naturalWidth,
       height: image.naturalHeight,
-      byteSize: estimateBase64Bytes(sourceUrl),
-      mimeType: file.type || 'image/jpeg',
     };
   }
 
   context.drawImage(image, 0, 0, targetWidth, targetHeight);
+  return { canvas, sourceUrl, width: targetWidth, height: targetHeight };
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), mimeType, quality);
+  });
+}
+
+export async function compressImageToWebP(
+  file: File,
+  maxDimension: number = MAX_DIMENSION,
+  quality: number = WEBP_QUALITY
+): Promise<CompressedImageResult> {
+  const { canvas, sourceUrl, width, height } = await renderScaledCanvas(file, maxDimension);
+  if (!canvas) {
+    return {
+      dataUrl: sourceUrl,
+      width,
+      height,
+      byteSize: estimateBase64Bytes(sourceUrl),
+      mimeType: file.type || 'image/jpeg',
+    };
+  }
 
   const webpUrl = canvas.toDataURL('image/webp', quality);
   const finalUrl = webpUrl.startsWith('data:image/webp')
@@ -77,9 +99,32 @@ export async function compressImageToWebP(
 
   return {
     dataUrl: finalUrl,
-    width: targetWidth,
-    height: targetHeight,
+    width,
+    height,
     byteSize: estimateBase64Bytes(finalUrl),
     mimeType,
   };
+}
+
+export async function compressImageToWebPFile(
+  file: File,
+  maxDimension: number = MAX_DIMENSION,
+  quality: number = WEBP_QUALITY
+): Promise<File> {
+  const { canvas } = await renderScaledCanvas(file, maxDimension);
+  if (!canvas) {
+    return file;
+  }
+
+  const webpBlob = await canvasToBlob(canvas, 'image/webp', quality);
+  const finalBlob = webpBlob ?? (await canvasToBlob(canvas, 'image/jpeg', quality));
+  if (!finalBlob) {
+    return file;
+  }
+
+  const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
+  const ext = finalBlob.type === 'image/webp' ? 'webp' : 'jpg';
+  return new File([finalBlob], `${baseName}.${ext}`, {
+    type: finalBlob.type,
+  });
 }

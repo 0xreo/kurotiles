@@ -5,16 +5,21 @@ import { useRouter } from 'next/navigation';
 import { MotionConfig } from 'framer-motion';
 import { AuthProvider, AuthUser } from '@/types/kurotiles';
 import { authClient } from '@/lib/auth-client';
-import { createProfile, CreateProfileSeed, getHandleByOwnerId } from '@/services/profileService';
+import { createProfile, CreateProfileSeed, getMyProfile } from '@/services/profileService';
 import { clearPendingHandle, readPendingHandle, savePendingHandle } from '@/lib/router';
 
 interface AppSessionContextValue {
   currentUser: AuthUser | null;
   authLoaded: boolean;
+  profileLoaded: boolean;
   resolvePrefillHandle: (routeHandle?: string) => string;
   handleSignIn: (provider: AuthProvider, routeHandle?: string) => Promise<void>;
   handleSignOut: () => Promise<void>;
-  handleCompleteOnboarding: (handle: string, seed?: CreateProfileSeed) => Promise<void>;
+  handleCompleteOnboarding: (
+    handle: string,
+    turnstileToken: string,
+    seed?: CreateProfileSeed
+  ) => Promise<void>;
   handleClaimWithHandle: (handle: string) => void;
   handleClaimFromNotFound: (username: string) => void;
 }
@@ -26,6 +31,7 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
   const { data: sessionData, isPending } = authClient.useSession();
   const [pendingHandle, setPendingHandle] = useState<string>('');
   const [claimedHandle, setClaimedHandle] = useState<string | undefined>(undefined);
+  const [profileLoaded, setProfileLoaded] = useState(false);
 
   useEffect(() => {
     setPendingHandle(readPendingHandle());
@@ -34,12 +40,32 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
   const sessionUser = sessionData?.user;
 
   useEffect(() => {
-    if (!sessionUser?.id) {
-      setClaimedHandle(undefined);
+    if (isPending) {
       return;
     }
-    setClaimedHandle(getHandleByOwnerId(sessionUser.id));
-  }, [sessionUser?.id]);
+    if (!sessionUser?.id) {
+      setClaimedHandle(undefined);
+      setProfileLoaded(true);
+      return;
+    }
+    let active = true;
+    setProfileLoaded(false);
+    void getMyProfile()
+      .then((profile) => {
+        if (active) {
+          setClaimedHandle(profile?.profile.handle);
+          setProfileLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setProfileLoaded(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [isPending, sessionUser?.id]);
 
   const currentUser = useMemo<AuthUser | null>(() => {
     if (!sessionUser) {
@@ -87,14 +113,14 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
   }, [router]);
 
   const handleCompleteOnboarding = useCallback(
-    async (handle: string, seed?: CreateProfileSeed) => {
+    async (handle: string, turnstileToken: string, seed?: CreateProfileSeed) => {
       if (!currentUser) {
         savePendingHandle(handle);
         setPendingHandle(handle);
         router.push(`/login${handle ? `?handle=${encodeURIComponent(handle)}` : ''}`);
         return;
       }
-      const created = await createProfile(handle, currentUser.id, seed);
+      const created = await createProfile(handle, turnstileToken, seed);
       setClaimedHandle(created.profile.handle);
       clearPendingHandle();
       setPendingHandle('');
@@ -132,6 +158,7 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
       value={{
         currentUser,
         authLoaded: !isPending,
+        profileLoaded,
         resolvePrefillHandle,
         handleSignIn,
         handleSignOut,

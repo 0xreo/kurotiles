@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { DEMO_HANDLE } from '@/services/profileService';
 import { useAppSession } from './AppSessionProvider';
@@ -11,13 +12,20 @@ export function OnboardingRouteClient({ prefillHandle = '' }: { prefillHandle?: 
   const {
     currentUser,
     authLoaded,
+    profileLoaded,
     resolvePrefillHandle,
     handleSignIn,
     handleCompleteOnboarding,
     handleSignOut,
   } = useAppSession();
 
-  if (!authLoaded) {
+  useEffect(() => {
+    if (authLoaded && profileLoaded && currentUser?.handle) {
+      router.replace(`/${currentUser.handle}`);
+    }
+  }, [authLoaded, profileLoaded, currentUser?.handle, router]);
+
+  if (!authLoaded || (currentUser && (!profileLoaded || currentUser.handle))) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="w-6 h-6 rounded-full border-2 border-zinc-200 border-t-zinc-900 animate-spin" />

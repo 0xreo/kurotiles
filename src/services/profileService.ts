@@ -1,12 +1,35 @@
-import { compressImageToWebP } from '../lib/imageCompression';
+import { compressImageToWebP, compressImageToWebPFile } from '../lib/imageCompression';
 import { createSeedProfile } from '../lib/seedData';
+import { uploadFiles } from '../lib/uploadthing';
 import { ProfileDocument } from '../types/kurotiles';
 
 const PROFILES_STORAGE_KEY = 'kurotiles.profiles.v1';
 const LEGACY_STORAGE_KEY = 'kurotiles.profile.v1';
 export const DEMO_HANDLE = 'demo';
 
-type ProfilesStore = Record<string, ProfileDocument>;
+interface ApiProfilePayload {
+  id: string;
+  userId: string;
+  username: string;
+  displayName: string;
+  bio: string;
+  avatarUrl: string | null;
+  tiles: ProfileDocument['tiles'];
+}
+
+function mapApiProfileToDocument(payload: ApiProfilePayload): ProfileDocument {
+  return {
+    profile: {
+      handle: payload.username,
+      displayName: payload.displayName,
+      bio: payload.bio,
+      avatarUrl: payload.avatarUrl ?? '',
+      ownerId: payload.userId,
+      updatedAt: new Date().toISOString(),
+    },
+    tiles: payload.tiles,
+  };
+}
 
 function isValidProfileDocument(value: unknown): value is ProfileDocument {
   if (!value || typeof value !== 'object') {
@@ -31,24 +54,17 @@ function createDemoDocument(): ProfileDocument {
   };
 }
 
-function readStore(): ProfilesStore {
+function readDemoDocument(): ProfileDocument {
   try {
     const raw = window.localStorage.getItem(PROFILES_STORAGE_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
         const record = parsed as Record<string, unknown>;
-        const store: ProfilesStore = {};
-        for (const [key, value] of Object.entries(record)) {
-          if (isValidProfileDocument(value)) {
-            store[key.toLowerCase()] = value;
-          }
+        const demoCandidate = record[DEMO_HANDLE];
+        if (isValidProfileDocument(demoCandidate)) {
+          return demoCandidate;
         }
-        if (!store[DEMO_HANDLE]) {
-          store[DEMO_HANDLE] = createDemoDocument();
-          writeStore(store);
-        }
-        return store;
       }
     }
 
@@ -56,27 +72,44 @@ function readStore(): ProfilesStore {
     if (legacyRaw) {
       const parsedLegacy: unknown = JSON.parse(legacyRaw);
       if (isValidProfileDocument(parsedLegacy)) {
-        const migrated: ProfilesStore = {
-          [DEMO_HANDLE]: {
-            ...parsedLegacy,
-            profile: { ...parsedLegacy.profile, handle: DEMO_HANDLE },
-          },
+        const migrated: ProfileDocument = {
+          ...parsedLegacy,
+          profile: { ...parsedLegacy.profile, handle: DEMO_HANDLE },
         };
-        writeStore(migrated);
+        writeDemoDocument(migrated);
         return migrated;
       }
     }
   } catch {
-    return { [DEMO_HANDLE]: createDemoDocument() };
+    return createDemoDocument();
   }
 
-  const initial: ProfilesStore = { [DEMO_HANDLE]: createDemoDocument() };
-  writeStore(initial);
+  const initial = createDemoDocument();
+  writeDemoDocument(initial);
   return initial;
 }
 
-function writeStore(store: ProfilesStore): void {
-  window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(store));
+function writeDemoDocument(doc: ProfileDocument): void {
+  try {
+    const raw = window.localStorage.getItem(PROFILES_STORAGE_KEY);
+    const parsed: Record<string, unknown> = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    parsed[DEMO_HANDLE] = doc;
+    window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(parsed));
+  } catch {
+    return;
+  }
+}
+
+export async function getMyProfile(): Promise<ProfileDocument | null> {
+  const response = await fetch('/api/profiles/me', { cache: 'no-store' });
+  if (response.status === 401) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error('Unable to load your profile.');
+  }
+  const data = (await response.json()) as { profile: ApiProfilePayload | null };
+  return data.profile ? mapApiProfileToDocument(data.profile) : null;
 }
 
 export async function getProfileByUsername(username: string): Promise<ProfileDocument | null> {
@@ -84,33 +117,43 @@ export async function getProfileByUsername(username: string): Promise<ProfileDoc
   if (!normalized) {
     return null;
   }
-  const store = readStore();
   if (normalized === DEMO_HANDLE) {
-    return store[DEMO_HANDLE] || createDemoDocument();
+    return readDemoDocument();
   }
-  return store[normalized] || null;
+
+  const response = await fetch(`/api/profiles/${encodeURIComponent(normalized)}`, {
+    cache: 'no-store',
+  });
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error('Unable to load profile.');
+  }
+  const data = (await response.json()) as ApiProfilePayload;
+  return mapApiProfileToDocument(data);
+}
+
+export async function checkHandleAvailability(
+  username: string
+): Promise<{ available: boolean; reason?: string }> {
+  const normalized = username.trim().toLowerCase();
+  if (!normalized || normalized === DEMO_HANDLE) {
+    return { available: false, reason: 'This username is reserved.' };
+  }
+  const response = await fetch(
+    `/api/profiles/check?username=${encodeURIComponent(normalized)}`,
+    { cache: 'no-store' }
+  );
+  if (!response.ok) {
+    return { available: false, reason: 'Unable to check username availability.' };
+  }
+  return (await response.json()) as { available: boolean; reason?: string };
 }
 
 export async function isHandleAvailable(username: string): Promise<boolean> {
-  const normalized = username.trim().toLowerCase();
-  if (!normalized || normalized === DEMO_HANDLE) {
-    return false;
-  }
-  const store = readStore();
-  return !store[normalized];
-}
-
-export function getHandleByOwnerId(ownerId: string): string | undefined {
-  if (!ownerId) {
-    return undefined;
-  }
-  const store = readStore();
-  for (const doc of Object.values(store)) {
-    if (doc.profile.ownerId === ownerId && doc.profile.handle !== DEMO_HANDLE) {
-      return doc.profile.handle;
-    }
-  }
-  return undefined;
+  const result = await checkHandleAvailability(username);
+  return result.available;
 }
 
 export interface CreateProfileSeed {
@@ -122,29 +165,30 @@ export interface CreateProfileSeed {
 
 export async function createProfile(
   username: string,
-  ownerId: string,
+  turnstileToken: string,
   seed?: CreateProfileSeed
 ): Promise<ProfileDocument> {
   const normalized = username.trim().toLowerCase();
-  const store = readStore();
-  const doc: ProfileDocument = {
-    profile: {
-      handle: normalized,
+  const response = await fetch('/api/profiles', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: normalized,
       displayName: seed?.displayName?.trim() || normalized,
       bio: seed?.bio?.trim() || '',
-      avatarUrl: seed?.avatarUrl || '',
-      ownerId,
-      updatedAt: new Date().toISOString(),
-    },
-    tiles: seed?.tiles ? seed.tiles : [],
-  };
-  store[normalized] = doc;
-  try {
-    writeStore(store);
-  } catch {
-    throw new Error('Storage limit reached. Try clearing unused images.');
+      avatarUrl: seed?.avatarUrl || null,
+      tiles: seed?.tiles ?? [],
+      turnstileToken,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorData = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errorData.error || 'Unable to create profile.');
   }
-  return doc;
+
+  const created = (await response.json()) as ApiProfilePayload;
+  return mapApiProfileToDocument(created);
 }
 
 export async function saveProfile(documentData: ProfileDocument): Promise<ProfileDocument> {
@@ -157,33 +201,63 @@ export async function saveProfile(documentData: ProfileDocument): Promise<Profil
       updatedAt: new Date().toISOString(),
     },
   };
-  const store = readStore();
-  store[normalized] = updated;
-  try {
-    writeStore(store);
-  } catch {
-    throw new Error('Storage limit reached. Try uploading a smaller image or removing unused photo tiles.');
+
+  if (normalized === DEMO_HANDLE) {
+    writeDemoDocument(updated);
+    return updated;
   }
-  return updated;
+
+  const response = await fetch(`/api/profiles/${encodeURIComponent(normalized)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      displayName: updated.profile.displayName,
+      bio: updated.profile.bio,
+      avatarUrl: updated.profile.avatarUrl || null,
+      tiles: updated.tiles,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorData = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errorData.error || 'Unable to save changes.');
+  }
+
+  const saved = (await response.json()) as ApiProfilePayload;
+  return mapApiProfileToDocument(saved);
 }
 
 export async function resetDemoProfile(): Promise<ProfileDocument> {
   const fresh = createDemoDocument();
-  const store = readStore();
-  store[DEMO_HANDLE] = fresh;
-  try {
-    writeStore(store);
-  } catch {
-    return fresh;
-  }
+  writeDemoDocument(fresh);
   return fresh;
 }
 
-export async function uploadImage(file: File): Promise<{ url: string; byteSize: number; mimeType: string }> {
-  const compressed = await compressImageToWebP(file);
+export async function uploadImage(
+  file: File,
+  options?: { isDemo?: boolean }
+): Promise<{ url: string; byteSize: number; mimeType: string }> {
+  if (options?.isDemo) {
+    const compressed = await compressImageToWebP(file);
+    return {
+      url: compressed.dataUrl,
+      byteSize: compressed.byteSize,
+      mimeType: compressed.mimeType,
+    };
+  }
+
+  const webpFile = await compressImageToWebPFile(file);
+  const uploaded = await uploadFiles('imageUploader', {
+    files: [webpFile],
+  });
+  const first = uploaded[0];
+  if (!first?.ufsUrl) {
+    throw new Error('Image upload failed.');
+  }
+
   return {
-    url: compressed.dataUrl,
-    byteSize: compressed.byteSize,
-    mimeType: compressed.mimeType,
+    url: first.ufsUrl,
+    byteSize: webpFile.size,
+    mimeType: webpFile.type,
   };
 }
