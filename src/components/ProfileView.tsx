@@ -23,6 +23,7 @@ import {
   removeTile,
 } from '../lib/layout';
 import { clampX, getTileDimensions, GridRect, moveTile, normalizeLayout } from '../lib/gridEngine';
+import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import { ProfileSidebar } from './ProfileSidebar';
 import { TileGrid } from './TileGrid';
 import { DockSaveStatus, FloatingDock } from './FloatingDock';
@@ -80,7 +81,9 @@ export function ProfileView({
   onSignOut,
 }: ProfileViewProps) {
   const [doc, setDoc] = useState<ProfileDocument>(initialDocument);
-  const [viewport, setViewport] = useState<ViewportMode>('desktop');
+  const [editorViewport, setEditorViewport] = useState<ViewportMode>('desktop');
+  const { isMobileViewport, viewportReady } = useIsMobileViewport();
+  const effectiveViewport: ViewportMode = isMobileViewport ? 'mobile' : editorViewport;
   const [isEditMode, setIsEditMode] = useState(canEdit);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -101,7 +104,7 @@ export function ProfileView({
 
   useEffect(() => {
     setDoc(initialDocument);
-    setViewport('desktop');
+    setEditorViewport('desktop');
     setIsEditMode(canEdit);
   }, [initialDocument.profile.handle, canEdit]);
 
@@ -252,7 +255,7 @@ export function ProfileView({
     if (!canEdit) {
       return;
     }
-    const nextTiles = applyGridLayoutToTiles(doc.tiles, layoutMap, viewport);
+    const nextTiles = applyGridLayoutToTiles(doc.tiles, layoutMap, effectiveViewport);
     persistDocument({ ...doc, tiles: nextTiles });
   }
 
@@ -260,7 +263,7 @@ export function ProfileView({
     if (!canEdit) {
       return;
     }
-    const currentLayout = normalizeLayout(doc.tiles, viewport, cols);
+    const currentLayout = normalizeLayout(doc.tiles, effectiveViewport, cols);
     const targetRect = currentLayout[tileId];
     const resizedTiles = doc.tiles.map((tile) => {
       if (tile.id !== tileId || tile.type === 'section') {
@@ -270,20 +273,20 @@ export function ProfileView({
         ...tile,
         layouts: {
           ...tile.layouts,
-          [viewport]: {
-            ...tile.layouts[viewport],
+          [effectiveViewport]: {
+            ...tile.layouts[effectiveViewport],
             size,
           },
         },
       };
-      const { w } = getTileDimensions(nextTile, viewport, cols);
-      const clampedX = clampX(targetRect?.x ?? tile.layouts[viewport].x ?? 0, w, cols);
+      const { w } = getTileDimensions(nextTile, effectiveViewport, cols);
+      const clampedX = clampX(targetRect?.x ?? tile.layouts[effectiveViewport].x ?? 0, w, cols);
       return {
         ...nextTile,
         layouts: {
           ...nextTile.layouts,
-          [viewport]: {
-            ...nextTile.layouts[viewport],
+          [effectiveViewport]: {
+            ...nextTile.layouts[effectiveViewport],
             x: clampedX,
           },
         },
@@ -295,11 +298,11 @@ export function ProfileView({
           tileId,
           targetRect.x,
           targetRect.y,
-          viewport,
+          effectiveViewport,
           cols
         )
-      : normalizeLayout(resizedTiles, viewport, cols);
-    const finalTiles = applyGridLayoutToTiles(resizedTiles, movedLayout, viewport);
+      : normalizeLayout(resizedTiles, effectiveViewport, cols);
+    const finalTiles = applyGridLayoutToTiles(resizedTiles, movedLayout, effectiveViewport);
     persistDocument({ ...doc, tiles: finalTiles });
   }
 
@@ -357,11 +360,11 @@ export function ProfileView({
           content: payload.content,
           layouts: {
             ...tile.layouts,
-            [viewport]: {
-              ...tile.layouts[viewport],
+            [effectiveViewport]: {
+              ...tile.layouts[effectiveViewport],
               size:
                 payload.type === 'section'
-                  ? viewport === 'desktop'
+                  ? effectiveViewport === 'desktop'
                     ? '4x1'
                     : '2x1'
                   : payload.size,
@@ -434,7 +437,7 @@ export function ProfileView({
   return (
     <div
       className={`min-h-screen overflow-x-hidden ${
-        viewport === 'mobile' ? 'bg-zinc-50/70' : 'bg-white'
+        !isMobileViewport && effectiveViewport === 'mobile' ? 'bg-zinc-50/70' : 'bg-white'
       } transition-colors duration-200`}
     >
       <Toast toast={toast} />
@@ -503,22 +506,26 @@ export function ProfileView({
 
       <main
         className={
-          viewport === 'mobile'
-            ? 'min-h-[calc(100vh-56px)] flex flex-col items-center px-4 pt-6 pb-32'
-            : 'max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 pt-8 lg:pt-10 pb-32'
+          isMobileViewport
+            ? 'w-full max-w-[440px] mx-auto px-4 pt-6 pb-32'
+            : effectiveViewport === 'mobile'
+              ? 'min-h-[calc(100vh-56px)] flex flex-col items-center px-4 pt-6 pb-32'
+              : 'max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 pt-8 lg:pt-10 pb-32'
         }
       >
         <div
           className={
-            viewport === 'mobile'
-              ? 'w-full max-w-[390px] rounded-[40px] bg-white border border-black/8 shadow-[0_24px_64px_rgba(0,0,0,0.08)] px-5 pt-8 pb-10'
-              : 'flex flex-col lg:flex-row gap-10 lg:gap-16 items-start'
+            isMobileViewport
+              ? 'w-full flex flex-col items-start'
+              : effectiveViewport === 'mobile'
+                ? 'w-full max-w-[390px] rounded-[40px] bg-white border border-black/8 shadow-[0_24px_64px_rgba(0,0,0,0.08)] px-5 pt-8 pb-10'
+                : 'flex flex-col lg:flex-row gap-10 lg:gap-16 items-start'
           }
-          data-testid={viewport === 'mobile' ? 'mobile-frame' : undefined}
+          data-testid={!isMobileViewport && effectiveViewport === 'mobile' ? 'mobile-frame' : undefined}
         >
           <ProfileSidebar
             profile={doc.profile}
-            viewport={viewport}
+            viewport={effectiveViewport}
             isEditMode={activeEditMode}
             isDemo={isDemo}
             avatarPreviewUrl={avatarPreviewUrl}
@@ -529,12 +536,13 @@ export function ProfileView({
           />
 
           <section
-            className={viewport === 'mobile' ? 'w-full' : 'w-full flex-1 min-w-0'}
+            className={effectiveViewport === 'mobile' ? 'w-full' : 'w-full flex-1 min-w-0'}
             aria-label="Profile tiles grid"
           >
             <TileGrid
               tiles={doc.tiles}
-              viewport={viewport}
+              viewport={effectiveViewport}
+              viewportReady={viewportReady}
               isEditMode={activeEditMode}
               onLayoutCommit={handleLayoutCommit}
               onResize={handleResize}
@@ -550,13 +558,14 @@ export function ProfileView({
       {canEdit ? (
         <>
           <FloatingDock
-            viewport={viewport}
+            viewport={effectiveViewport}
+            showViewportToggle={!isMobileViewport}
             isEditMode={activeEditMode}
             copiedShare={copiedShare}
             saveStatus={saveStatus}
             onShare={() => void handleShare()}
             onAddTile={handleOpenCreate}
-            onChangeViewport={setViewport}
+            onChangeViewport={setEditorViewport}
             onToggleEditMode={() => setIsEditMode((prev) => !prev)}
           />
 
@@ -569,6 +578,7 @@ export function ProfileView({
             onSave={handleSaveModal}
             onUploadImage={(file, onProgress) => uploadImage(file, { isDemo, onProgress })}
             canScrapeMetadata={!isDemo && Boolean(currentUser)}
+            viewport={effectiveViewport}
           />
         </>
       ) : null}

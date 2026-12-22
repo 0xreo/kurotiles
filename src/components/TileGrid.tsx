@@ -19,6 +19,7 @@ import { TileCard } from './TileCard';
 interface TileGridProps {
   tiles: Tile[];
   viewport: ViewportMode;
+  viewportReady?: boolean;
   isEditMode: boolean;
   onLayoutCommit: (layout: Record<string, GridRect>) => void;
   onResize: (tileId: string, size: TileSize, cols: number) => void;
@@ -54,6 +55,7 @@ interface ActiveDrag {
 export function TileGrid({
   tiles,
   viewport,
+  viewportReady = true,
   isEditMode,
   onLayoutCommit,
   onResize,
@@ -85,11 +87,11 @@ export function TileGrid({
   }, [tiles.length]);
 
   const { cols, gap } = useMemo(() => {
-    if (viewport === 'mobile' || containerWidth < 640) {
+    if (viewport === 'mobile') {
       return { cols: MOBILE_COLS, gap: MOBILE_GAP };
     }
     return { cols: DESKTOP_COLS, gap: DESKTOP_GAP };
-  }, [viewport, containerWidth]);
+  }, [viewport]);
 
   const cellSize = useMemo(() => {
     return Math.max(80, (containerWidth - (cols - 1) * gap) / cols);
@@ -270,8 +272,11 @@ export function TileGrid({
     <>
       <div
         ref={gridRef}
-        style={{ height: `${Math.max(metrics.totalHeight, 120)}px` }}
-        className="relative w-full overflow-visible"
+        style={{
+          height: `${Math.max(metrics.totalHeight, 120)}px`,
+          opacity: viewportReady ? 1 : 0,
+        }}
+        className="relative w-full overflow-visible transition-opacity duration-100"
         data-testid="tile-grid"
         data-viewport={viewport}
       >

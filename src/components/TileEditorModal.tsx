@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2, MapPin, RefreshCw, Upload, X } from 'lucide-react';
-import { NoteTone, PlatformId, Tile, TileSize, TileType } from '../types/kurotiles';
+import { NoteTone, PlatformId, Tile, TileSize, TileType, ViewportMode } from '../types/kurotiles';
 import { CITY_PRESETS, inspectLinkUrl, PLATFORM_REGISTRY, TINT_SWATCHES } from '../lib/platforms';
 import { sanitizeUrl } from '../lib/validation';
 import { createPreviewUrl, revokePreviewUrl } from '../services/profileService';
@@ -27,6 +27,7 @@ interface TileEditorModalProps {
     onProgress?: (progress: number) => void
   ) => Promise<{ url: string; byteSize: number; mimeType: string }>;
   canScrapeMetadata?: boolean;
+  viewport?: ViewportMode;
 }
 
 const NOTE_TONES: Array<{ value: NoteTone; label: string; bg: string; ring: string }> = [
@@ -77,6 +78,7 @@ export function TileEditorModal({
   onSave,
   onUploadImage,
   canScrapeMetadata = false,
+  viewport = 'desktop',
 }: TileEditorModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
@@ -142,7 +144,7 @@ export function TileEditorModal({
       setLatitude(initialTile.content.latitude ?? 22.5726);
       setLongitude(initialTile.content.longitude ?? 88.3639);
       setNoteTone(initialTile.content.noteTone || 'white');
-      setSize(initialTile.layouts.desktop.size);
+      setSize(initialTile.layouts[viewport].size);
       return;
     }
     initialUrlRef.current = '';
@@ -165,7 +167,7 @@ export function TileEditorModal({
     setLongitude(88.3639);
     setNoteTone('white');
     setSize(defaultSizeForType(tileType));
-  }, [open, mode, initialTile, tileType]);
+  }, [open, mode, initialTile, tileType, viewport]);
 
   const detected = useMemo(() => inspectLinkUrl(url), [url]);
 
