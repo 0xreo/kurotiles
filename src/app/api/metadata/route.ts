@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
-import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
+import { assertSafeTargetUrl, fetchWithSafeRedirects } from '@/lib/safeFetch';
 
 const MAX_BYTES = 512 * 1024;
-const MAX_REDIRECTS = 3;
 const FETCH_TIMEOUT_MS = 3000;
 
 const WALLED_GARDEN_HOSTS = ['x.com', 'twitter.com', 'instagram.com', 'tiktok.com', 'linkedin.com'];
@@ -64,109 +62,6 @@ function matchesDomain(hostname: string, domain: string): boolean {
 
 function isWalledGarden(hostname: string): boolean {
   return WALLED_GARDEN_HOSTS.some((domain) => matchesDomain(hostname, domain));
-}
-
-function isBlockedIPv4(ip: string): boolean {
-  const parts = ip.split('.').map((part) => Number(part));
-  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
-    return true;
-  }
-  const [a, b] = parts;
-  if (a === 0 || a === 10 || a === 127) {
-    return true;
-  }
-  if (a === 100 && b >= 64 && b <= 127) {
-    return true;
-  }
-  if (a === 169 && b === 254) {
-    return true;
-  }
-  if (a === 172 && b >= 16 && b <= 31) {
-    return true;
-  }
-  if (a === 192 && b === 168) {
-    return true;
-  }
-  if (a >= 224) {
-    return true;
-  }
-  return false;
-}
-
-function isBlockedIPv6(rawIp: string): boolean {
-  const ip = rawIp.toLowerCase().split('%')[0];
-  if (ip === '::1' || ip === '::') {
-    return true;
-  }
-  if (ip.startsWith('::ffff:')) {
-    const mapped = ip.slice(7);
-    if (isIP(mapped) === 4) {
-      return isBlockedIPv4(mapped);
-    }
-    const hexParts = mapped.split(':');
-    if (hexParts.length === 2) {
-      const high = Number.parseInt(hexParts[0], 16);
-      const low = Number.parseInt(hexParts[1], 16);
-      if (!Number.isNaN(high) && !Number.isNaN(low)) {
-        const ipv4 = `${(high >> 8) & 255}.${high & 255}.${(low >> 8) & 255}.${low & 255}`;
-        return isBlockedIPv4(ipv4);
-      }
-    }
-    return true;
-  }
-  const firstSegment = ip.split(':')[0] || '';
-  const firstWord = Number.parseInt(firstSegment, 16);
-  if (Number.isNaN(firstWord)) {
-    return true;
-  }
-  if ((firstWord & 0xfe00) === 0xfc00) {
-    return true;
-  }
-  if ((firstWord & 0xffc0) === 0xfe80) {
-    return true;
-  }
-  if ((firstWord & 0xff00) === 0xff00) {
-    return true;
-  }
-  return false;
-}
-
-function isBlockedIp(ip: string): boolean {
-  const family = isIP(ip);
-  if (family === 4) {
-    return isBlockedIPv4(ip);
-  }
-  if (family === 6) {
-    return isBlockedIPv6(ip);
-  }
-  return true;
-}
-
-async function assertSafeTargetUrl(rawUrl: string): Promise<URL> {
-  const parsed = new URL(rawUrl);
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error('Invalid protocol');
-  }
-  const hostname = parsed.hostname.replace(/^\[|\]$/g, '');
-  if (!hostname || hostname === 'localhost') {
-    throw new Error('Blocked hostname');
-  }
-  if (isIP(hostname) !== 0) {
-    if (isBlockedIp(hostname)) {
-      throw new Error('Blocked IP');
-    }
-    return parsed;
-  }
-  const records = await lookup(hostname, { all: true });
-  if (records.length === 0) {
-    throw new Error('Unresolvable hostname');
-  }
-  for (const record of records) {
-    if (isBlockedIp(record.address)) {
-      throw new Error('Blocked IP');
-    }
-  }
-  return parsed;
 }
 
 async function readHeadLimited(response: Response): Promise<string> {
@@ -454,38 +349,24 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    let response: Response | null = null;
+    const { response, finalUrl } = await fetchWithSafeRedirects(currentUrl.toString(), {
+      signal: controller.signal,
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (compatible; KurotilesBot/1.0; +https://kurotiles.app)',
+        Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+      },
+    });
+    currentUrl = finalUrl;
 
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      response = await fetch(currentUrl.toString(), {
-        method: 'GET',
-        redirect: 'manual',
-        signal: controller.signal,
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (compatible; KurotilesBot/1.0; +https://kurotiles.app)',
-          Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-        },
-      });
-
-      if (response.status >= 300 && response.status < 400) {
-        const location = response.headers.get('location');
-        if (!location || hop === MAX_REDIRECTS) {
-          return NextResponse.json({ error: 'Too many redirects.' }, { status: 400 });
-        }
-        const nextResolved = new URL(location, currentUrl);
-        currentUrl = await assertSafeTargetUrl(nextResolved.toString());
-        continue;
-      }
-      break;
-    }
-
-    if (!response || !response.ok) {
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
       return NextResponse.json({ error: 'Unable to fetch target URL.' }, { status: 502 });
     }
 
     const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
     if (contentType && !contentType.includes('text/html') && !contentType.includes('application/xhtml+xml')) {
+      await response.body?.cancel().catch(() => undefined);
       return NextResponse.json({
         title: null,
         description: null,
@@ -507,6 +388,9 @@ export async function POST(request: NextRequest) {
       favicon: sanitizeAbsoluteHttpUrl(rawFavicon, currentUrl),
     });
   } catch (err) {
+    if (err instanceof Error && err.message === 'Too many redirects.') {
+      return NextResponse.json({ error: 'Too many redirects.' }, { status: 400 });
+    }
     const message = err instanceof Error && err.message.startsWith('Blocked')
       ? 'URL target is not allowed.'
       : 'Unable to fetch link metadata.';

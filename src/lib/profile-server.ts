@@ -2,12 +2,14 @@ import { cache } from 'react';
 import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { profiles } from '@/db/schema';
+import { usernameSchema } from '@/lib/schemas';
 import { ProfileDocument } from '@/types/kurotiles';
 
 export const getProfileByUsername = cache(
   async (username: string): Promise<ProfileDocument | null> => {
     const normalized = username.trim().toLowerCase();
-    if (!normalized || normalized === 'demo') {
+    const parsed = usernameSchema.safeParse(normalized);
+    if (!parsed.success) {
       return null;
     }
 
@@ -22,7 +24,7 @@ export const getProfileByUsername = cache(
         updatedAt: profiles.updatedAt,
       })
       .from(profiles)
-      .where(eq(profiles.username, normalized))
+      .where(eq(profiles.username, parsed.data))
       .limit(1);
 
     const row = rows[0];

@@ -1,68 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { auth } from '@/lib/auth';
 import { db } from '@/db';
-import { profiles } from '@/db/schema';
-import { updateProfileInputSchema } from '@/lib/schemas';
+import { mediaAssets, profiles } from '@/db/schema';
+import { updateProfileInputSchema, usernameSchema } from '@/lib/schemas';
+import { extractUploadThingKeys } from '@/lib/uploadthing-assets';
 import { utapi } from '@/lib/utapi';
-import { Tile } from '@/types/kurotiles';
 
-function extractUploadThingKeys(avatarUrl: string | null | undefined, tiles: Tile[]): Set<string> {
-  const urls: string[] = [];
-  if (avatarUrl) {
-    urls.push(avatarUrl);
-  }
-  for (const tile of tiles) {
-    if (tile.content.imageUrl) {
-      urls.push(tile.content.imageUrl);
-    }
-    if (tile.content.coverImageUrl) {
-      urls.push(tile.content.coverImageUrl);
-    }
-    if (tile.content.previewImage) {
-      urls.push(tile.content.previewImage);
-    }
-    if (tile.content.previewImages) {
-      for (const img of tile.content.previewImages) {
-        urls.push(img);
-      }
-    }
-  }
-
-  const keys = new Set<string>();
-  for (const raw of urls) {
-    try {
-      const parsed = new URL(raw);
-      const isUploadThingHost =
-        parsed.hostname.endsWith('.ufs.sh') ||
-        parsed.hostname === 'utfs.io' ||
-        parsed.hostname.endsWith('.utfs.io');
-      if (!isUploadThingHost) {
-        continue;
-      }
-      const markerIndex = parsed.pathname.indexOf('/f/');
-      if (markerIndex === -1) {
-        continue;
-      }
-      const key = parsed.pathname.slice(markerIndex + 3).split('/')[0];
-      if (key) {
-        keys.add(key);
-      }
-    } catch {
-      continue;
-    }
-  }
-  return keys;
-}
+const ABANDONED_UPLOAD_AGE_MS = 10 * 60 * 1000;
 
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ username: string }> }
 ) {
   const { username } = await context.params;
-  const normalized = username.trim().toLowerCase();
+  const parsedUsername = usernameSchema.safeParse(username);
+  if (!parsedUsername.success) {
+    return NextResponse.json({ error: 'Profile not found.' }, { status: 404 });
+  }
 
   const rows = await db
     .select({
@@ -75,7 +32,7 @@ export async function GET(
       tiles: profiles.tiles,
     })
     .from(profiles)
-    .where(eq(profiles.username, normalized))
+    .where(eq(profiles.username, parsedUsername.data))
     .limit(1);
 
   if (rows.length === 0) {
@@ -95,7 +52,12 @@ export async function PATCH(
   }
 
   const { username } = await context.params;
-  const normalized = username.trim().toLowerCase();
+  const parsedUsername = usernameSchema.safeParse(username);
+  if (!parsedUsername.success) {
+    return NextResponse.json({ error: 'Profile not found.' }, { status: 404 });
+  }
+
+  const normalized = parsedUsername.data;
 
   const existingRows = await db
     .select({
@@ -143,20 +105,7 @@ export async function PATCH(
 
   const previousKeys = extractUploadThingKeys(existing.avatarUrl, existing.tiles);
   const nextKeys = extractUploadThingKeys(nextAvatarUrl, nextTiles);
-  const removedKeys: string[] = [];
-  for (const key of previousKeys) {
-    if (!nextKeys.has(key)) {
-      removedKeys.push(key);
-    }
-  }
-
-  if (removedKeys.length > 0) {
-    try {
-      await utapi.deleteFiles(removedKeys);
-    } catch {
-      void 0;
-    }
-  }
+  const removedKeys = Array.from(previousKeys).filter((key) => !nextKeys.has(key));
 
   const [updated] = await db
     .update(profiles)
@@ -177,6 +126,72 @@ export async function PATCH(
       avatarUrl: profiles.avatarUrl,
       tiles: profiles.tiles,
     });
+
+  try {
+    const ownedAssets = await db
+      .select({
+        fileKey: mediaAssets.fileKey,
+        createdAt: mediaAssets.createdAt,
+      })
+      .from(mediaAssets)
+      .where(eq(mediaAssets.userId, session.user.id));
+
+    const removedSet = new Set(removedKeys);
+    const orphanCutoff = new Date(Date.now() - ABANDONED_UPLOAD_AGE_MS);
+    const candidateKeys: string[] = [];
+
+    for (const asset of ownedAssets) {
+      if (nextKeys.has(asset.fileKey)) {
+        continue;
+      }
+      if (removedSet.has(asset.fileKey) || asset.createdAt < orphanCutoff) {
+        candidateKeys.push(asset.fileKey);
+      }
+    }
+
+    if (candidateKeys.length > 0) {
+      const refConditions = candidateKeys.map((key) =>
+        or(
+          sql`strpos(coalesce(${profiles.avatarUrl}, ''), ${key}) > 0`,
+          sql`strpos(${profiles.tiles}::text, ${key}) > 0`
+        )
+      );
+
+      const otherProfiles = await db
+        .select({
+          avatarUrl: profiles.avatarUrl,
+          tiles: profiles.tiles,
+        })
+        .from(profiles)
+        .where(and(ne(profiles.userId, session.user.id), or(...refConditions)));
+
+      const serializedOthers = otherProfiles.map((row) => ({
+        avatarUrl: row.avatarUrl ?? '',
+        tilesText: JSON.stringify(row.tiles),
+      }));
+
+      const keysToDelete = candidateKeys.filter(
+        (key) =>
+          !serializedOthers.some(
+            (other) => other.avatarUrl.includes(key) || other.tilesText.includes(key)
+          )
+      );
+
+      if (keysToDelete.length > 0) {
+        await utapi.deleteFiles(keysToDelete);
+        await db
+          .delete(mediaAssets)
+          .where(
+            and(
+              eq(mediaAssets.userId, session.user.id),
+              inArray(mediaAssets.fileKey, keysToDelete)
+            )
+          );
+      }
+    }
+  } catch {
+    void 0;
+  }
 
   revalidatePath(`/${normalized}`);
   revalidatePath(`/${normalized}/opengraph-image`);

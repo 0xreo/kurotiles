@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { headers } from 'next/headers';
 import { eq } from 'drizzle-orm';
+import { auth } from '@/lib/auth';
 import { db } from '@/db';
 import { profiles } from '@/db/schema';
 import { usernameSchema } from '@/lib/schemas';
 
 export async function GET(request: NextRequest) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const raw = request.nextUrl.searchParams.get('username') ?? '';
   const normalized = raw.trim().toLowerCase();
 

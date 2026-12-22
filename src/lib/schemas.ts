@@ -36,13 +36,18 @@ export function isSafeUrlValue(raw: string): boolean {
   }
 }
 
-const safeUrlSchema = z.string().trim().refine(isSafeUrlValue, {
-  message: 'URL must use https://, http://, mailto:, or a relative / path.',
-});
+const safeUrlSchema = z
+  .string()
+  .trim()
+  .max(2048, 'URL must be at most 2048 characters.')
+  .refine(isSafeUrlValue, {
+    message: 'URL must use https://, http://, mailto:, or a relative / path.',
+  });
 
 const optionalSafeUrlSchema = z
   .string()
   .trim()
+  .max(2048, 'URL must be at most 2048 characters.')
   .refine((val) => val === '' || isSafeUrlValue(val), {
     message: 'URL must use https://, http://, mailto:, or a relative / path.',
   });

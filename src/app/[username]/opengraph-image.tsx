@@ -4,6 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { getProfileByUsername } from '@/lib/profile-server';
 import { PLATFORM_REGISTRY } from '@/lib/platforms';
+import { safeFetchBuffer } from '@/lib/safeFetch';
 import { createSeedProfile } from '@/lib/seedData';
 import { PlatformId, Tile } from '@/types/kurotiles';
 
@@ -59,24 +60,13 @@ async function fetchImageAsPngDataUri(
   if (!imageUrl) {
     return null;
   }
-  let parsed: URL;
-  try {
-    parsed = new URL(imageUrl);
-  } catch {
-    return null;
-  }
-  if (parsed.protocol !== 'https:') {
-    return null;
-  }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 2500);
   try {
-    const response = await fetch(parsed.toString(), { signal: controller.signal });
-    if (!response.ok) {
-      return null;
-    }
-    const buffer = Buffer.from(await response.arrayBuffer());
+    const buffer = await safeFetchBuffer(imageUrl, {
+      maxBytes: 3 * 1024 * 1024,
+      timeoutMs: 2500,
+      requireHttps: true,
+    });
     const pngBuffer = await sharp(buffer)
       .resize(width, height, { fit: 'cover' })
       .png()
@@ -84,8 +74,6 @@ async function fetchImageAsPngDataUri(
     return `data:image/png;base64,${pngBuffer.toString('base64')}`;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
@@ -610,14 +598,18 @@ export default async function Image({
   const isDemo = normalized === 'demo';
   const doc = isDemo ? createSeedProfile() : await getProfileByUsername(normalized);
 
-  const handle = isDemo ? 'demo' : doc?.profile.handle || normalized;
-  const displayName = doc?.profile.displayName || handle;
+  if (!doc) {
+    return new Response(null, { status: 404 });
+  }
+
+  const handle = isDemo ? 'demo' : doc.profile.handle;
+  const displayName = doc.profile.displayName || handle;
   const rawBio =
-    doc?.profile.bio?.trim() || `Explore ${displayName}'s visual grid on Kurotiles.`;
+    doc.profile.bio?.trim() || `Explore ${displayName}'s visual grid on Kurotiles.`;
   const bio = rawBio.length > 115 ? `${rawBio.slice(0, 112)}...` : rawBio;
   const initial = displayName.slice(0, 1).toUpperCase() || 'K';
 
-  const sortedTiles = sortDesktopTiles(doc?.tiles ?? []);
+  const sortedTiles = sortDesktopTiles(doc.tiles ?? []);
   const row1Wide = Boolean(sortedTiles[0] && isWideTile(sortedTiles[0]));
   const row1Tiles = row1Wide ? [sortedTiles[0]] : sortedTiles.slice(0, 2);
   const row2Start = row1Wide ? 1 : 2;

@@ -1,3 +1,4 @@
+import { hashFileSha256 } from '../lib/fileHash';
 import { compressImageToWebP, compressImageToWebPFile } from '../lib/imageCompression';
 import { createSeedProfile } from '../lib/seedData';
 import { uploadFiles } from '../lib/uploadthing';
@@ -258,6 +259,34 @@ export async function uploadImage(
     };
   }
 
+  options?.onProgress?.(2);
+  const hash = await hashFileSha256(file);
+
+  if (hash) {
+    try {
+      const lookupResponse = await fetch(
+        `/api/media/lookup?hash=${encodeURIComponent(hash)}`,
+        { cache: 'no-store' }
+      );
+      if (lookupResponse.ok) {
+        const lookupData = (await lookupResponse.json()) as {
+          exists?: boolean;
+          url?: string;
+        };
+        if (lookupData.exists && lookupData.url) {
+          options?.onProgress?.(100);
+          return {
+            url: lookupData.url,
+            byteSize: file.size,
+            mimeType: file.type || 'image/webp',
+          };
+        }
+      }
+    } catch {
+      void 0;
+    }
+  }
+
   options?.onProgress?.(5);
   const webpFile = await compressImageToWebPFile(file);
   options?.onProgress?.(15);
@@ -272,8 +301,31 @@ export async function uploadImage(
     throw new Error('Image upload failed.');
   }
 
+  let canonicalUrl = first.ufsUrl;
+  if (hash && first.key) {
+    try {
+      const registerResponse = await fetch('/api/media', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          hash,
+          fileKey: first.key,
+          url: first.ufsUrl,
+        }),
+      });
+      if (registerResponse.ok) {
+        const registered = (await registerResponse.json()) as { url?: string };
+        if (registered.url) {
+          canonicalUrl = registered.url;
+        }
+      }
+    } catch {
+      void 0;
+    }
+  }
+
   return {
-    url: first.ufsUrl,
+    url: canonicalUrl,
     byteSize: webpFile.size,
     mimeType: webpFile.type,
   };

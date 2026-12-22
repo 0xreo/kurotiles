@@ -10,6 +10,7 @@ import {
   resizeTileForViewport,
 } from './layout';
 import { parseRoute } from './router';
+import { hashFileSha256 } from './fileHash';
 import {
   appendTileToViewport,
   collides,
@@ -250,4 +251,13 @@ test('gridEngine partitions sections, solves Rules A/B/C, handles cross-section 
 
   const metrics = computeSectionsMetrics(sections, 176, 20, 4);
   assert.equal(metrics.positions.sec1.height, 52);
+});
+
+test('hashFileSha256 computes deterministic 64-char hex digest', async () => {
+  const fileA = new File(['kurotiles-image'], 'photo.png', { type: 'image/png' });
+  const fileB = new File(['kurotiles-image'], 'copy.png', { type: 'image/png' });
+  const hashA = await hashFileSha256(fileA);
+  const hashB = await hashFileSha256(fileB);
+  assert.ok(hashA && /^[a-f0-9]{64}$/.test(hashA));
+  assert.equal(hashA, hashB);
 });
