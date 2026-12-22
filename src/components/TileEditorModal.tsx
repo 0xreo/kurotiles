@@ -6,7 +6,9 @@ import { Upload, X, MapPin } from 'lucide-react';
 import { NoteTone, PlatformId, Tile, TileSize, TileType } from '../types/kurotiles';
 import { CITY_PRESETS, inspectLinkUrl, PLATFORM_REGISTRY, TINT_SWATCHES } from '../lib/platforms';
 import { sanitizeUrl } from '../lib/validation';
+import { createPreviewUrl, revokePreviewUrl } from '../services/profileService';
 import { BrandIcon } from './BrandIcon';
+import { UploadProgressOverlay } from './UploadProgressOverlay';
 
 interface TileEditorModalProps {
   open: boolean;
@@ -20,7 +22,10 @@ interface TileEditorModalProps {
     content: Tile['content'];
     existingId?: string;
   }) => void;
-  onUploadImage: (file: File) => Promise<{ url: string; byteSize: number; mimeType: string }>;
+  onUploadImage: (
+    file: File,
+    onProgress?: (progress: number) => void
+  ) => Promise<{ url: string; byteSize: number; mimeType: string }>;
 }
 
 const NOTE_TONES: Array<{ value: NoteTone; label: string; bg: string; ring: string }> = [
@@ -90,6 +95,8 @@ export function TileEditorModal({
   const [size, setSize] = useState<TileSize>(defaultSizeForType(tileType));
   const [error, setError] = useState<string | null>(null);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadTarget, setUploadTarget] = useState<'photo' | 'cover' | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
@@ -159,10 +166,23 @@ export function TileEditorModal({
   }
 
   async function handleImageUpload(file: File, target: 'photo' | 'cover') {
+    if (isUploading) {
+      return;
+    }
+    const previousUrl = target === 'photo' ? imageUrl : coverImageUrl;
+    const previewUrl = createPreviewUrl(file);
+    if (target === 'photo') {
+      setImageUrl(previewUrl);
+    } else {
+      setCoverImageUrl(previewUrl);
+    }
     setIsUploading(true);
+    setUploadTarget(target);
+    setUploadProgress(0);
+    setUploadStatus(null);
     setError(null);
     try {
-      const result = await onUploadImage(file);
+      const result = await onUploadImage(file, (progress) => setUploadProgress(progress));
       if (target === 'photo') {
         setImageUrl(result.url);
       } else {
@@ -170,14 +190,25 @@ export function TileEditorModal({
       }
       setUploadStatus(`Optimized ${formatBytes(result.byteSize)} WebP`);
     } catch {
+      if (target === 'photo') {
+        setImageUrl(previousUrl);
+      } else {
+        setCoverImageUrl(previousUrl);
+      }
       setError('Could not process that image. Please try another file.');
     } finally {
+      revokePreviewUrl(previewUrl);
       setIsUploading(false);
+      setUploadProgress(null);
+      setUploadTarget(null);
     }
   }
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (isUploading || imageUrl.startsWith('blob:') || coverImageUrl.startsWith('blob:')) {
+      return;
+    }
     setError(null);
 
     if (tileType === 'link') {
@@ -457,7 +488,7 @@ export function TileEditorModal({
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="text-[12px] font-semibold text-zinc-700">Cover Image (optional)</span>
-                      {coverImageUrl ? (
+                      {coverImageUrl && !isUploading ? (
                         <button
                           type="button"
                           onClick={() => setCoverImageUrl('')}
@@ -467,19 +498,38 @@ export function TileEditorModal({
                         </button>
                       ) : null}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => coverInputRef.current?.click()}
-                      disabled={isUploading}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-[13px] font-medium text-zinc-700 flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <Upload className="w-4 h-4" />
-                      <span>{isUploading ? 'Compressing...' : coverImageUrl ? 'Replace cover image' : 'Upload cover image'}</span>
-                    </button>
+                    {coverImageUrl ? (
+                      <div className="relative rounded-xl overflow-hidden border border-black/8 h-28 bg-zinc-100 mb-2">
+                        <img src={coverImageUrl} alt="Cover preview" className="w-full h-full object-cover" />
+                        {uploadTarget === 'cover' && uploadProgress !== null ? (
+                          <UploadProgressOverlay progress={uploadProgress} roundedClass="rounded-xl" compact />
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isUploading}
+                            onClick={() => coverInputRef.current?.click()}
+                            className="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-zinc-900/85 text-white text-[11.5px] font-medium hover:bg-zinc-900 transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            Replace
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => coverInputRef.current?.click()}
+                        disabled={isUploading}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-[13px] font-medium text-zinc-700 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <Upload className="w-4 h-4" />
+                        <span>Upload cover image</span>
+                      </button>
+                    )}
                     <input
                       ref={coverInputRef}
                       type="file"
                       accept="image/*"
+                      disabled={isUploading}
                       onChange={(event) => {
                         const file = event.target.files?.[0];
                         event.target.value = '';
@@ -502,25 +552,28 @@ export function TileEditorModal({
                     {imageUrl ? (
                       <div className="relative rounded-2xl overflow-hidden border border-black/8 h-48 bg-zinc-100">
                         <img src={imageUrl} alt="Upload preview" className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-zinc-900/85 text-white text-[12px] font-medium hover:bg-zinc-900 transition-colors cursor-pointer"
-                        >
-                          Replace
-                        </button>
+                        {uploadTarget === 'photo' && uploadProgress !== null ? (
+                          <UploadProgressOverlay progress={uploadProgress} roundedClass="rounded-2xl" />
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isUploading}
+                            onClick={() => fileInputRef.current?.click()}
+                            className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-zinc-900/85 text-white text-[12px] font-medium hover:bg-zinc-900 transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            Replace
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={isUploading}
-                        className="w-full h-40 rounded-2xl border-2 border-dashed border-zinc-200 bg-zinc-50 hover:bg-zinc-100 flex flex-col items-center justify-center gap-2 text-zinc-600 transition-colors cursor-pointer"
+                        className="w-full h-40 rounded-2xl border-2 border-dashed border-zinc-200 bg-zinc-50 hover:bg-zinc-100 flex flex-col items-center justify-center gap-2 text-zinc-600 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <Upload className="w-5 h-5" />
-                        <span className="text-[13px] font-semibold">
-                          {isUploading ? 'Compressing to WebP...' : 'Choose a photo'}
-                        </span>
+                        <span className="text-[13px] font-semibold">Choose a photo</span>
                         <span className="text-[12px] text-zinc-400">Resized to max 1200px</span>
                       </button>
                     )}
@@ -528,6 +581,7 @@ export function TileEditorModal({
                       ref={fileInputRef}
                       type="file"
                       accept="image/*"
+                      disabled={isUploading}
                       onChange={(event) => {
                         const file = event.target.files?.[0];
                         event.target.value = '';

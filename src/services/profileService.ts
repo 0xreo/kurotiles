@@ -233,12 +233,24 @@ export async function resetDemoProfile(): Promise<ProfileDocument> {
   return fresh;
 }
 
+export function createPreviewUrl(file: File): string {
+  return URL.createObjectURL(file);
+}
+
+export function revokePreviewUrl(url: string | null | undefined): void {
+  if (url && url.startsWith('blob:')) {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function uploadImage(
   file: File,
-  options?: { isDemo?: boolean }
+  options?: { isDemo?: boolean; onProgress?: (progress: number) => void }
 ): Promise<{ url: string; byteSize: number; mimeType: string }> {
   if (options?.isDemo) {
+    options.onProgress?.(40);
     const compressed = await compressImageToWebP(file);
+    options.onProgress?.(100);
     return {
       url: compressed.dataUrl,
       byteSize: compressed.byteSize,
@@ -246,9 +258,14 @@ export async function uploadImage(
     };
   }
 
+  options?.onProgress?.(5);
   const webpFile = await compressImageToWebPFile(file);
+  options?.onProgress?.(15);
   const uploaded = await uploadFiles('imageUploader', {
     files: [webpFile],
+    onUploadProgress: ({ progress }) => {
+      options?.onProgress?.(Math.max(15, Math.min(100, Math.round(progress))));
+    },
   });
   const first = uploaded[0];
   if (!first?.ufsUrl) {

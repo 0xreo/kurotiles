@@ -3,12 +3,15 @@
 import { useRef, useState } from 'react';
 import { Camera, RotateCcw } from 'lucide-react';
 import { Profile, ViewportMode } from '../types/kurotiles';
+import { UploadProgressOverlay } from './UploadProgressOverlay';
 
 interface ProfileSidebarProps {
   profile: Profile;
   viewport: ViewportMode;
   isEditMode: boolean;
   isDemo?: boolean;
+  avatarPreviewUrl?: string | null;
+  avatarUploadProgress?: number | null;
   onUpdateProfile: (patch: Partial<Profile>) => void;
   onUploadAvatar: (file: File) => Promise<void>;
   onResetDemo: () => void;
@@ -19,29 +22,27 @@ export function ProfileSidebar({
   viewport,
   isEditMode,
   isDemo = false,
+  avatarPreviewUrl = null,
+  avatarUploadProgress = null,
   onUpdateProfile,
   onUploadAvatar,
   onResetDemo,
 }: ProfileSidebarProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
 
   const isMobileFrame = viewport === 'mobile';
+  const isUploading = avatarUploadProgress !== null;
+  const displayedAvatarUrl = avatarPreviewUrl || profile.avatarUrl;
 
   async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) {
+    if (!file || isUploading) {
       return;
     }
-    setIsUploading(true);
-    try {
-      await onUploadAvatar(file);
-      setAvatarFailed(false);
-    } finally {
-      setIsUploading(false);
-    }
+    setAvatarFailed(false);
+    await onUploadAvatar(file);
   }
 
   return (
@@ -66,9 +67,9 @@ export function ProfileSidebar({
             isMobileFrame ? 'w-[104px] h-[104px]' : 'w-[148px] h-[148px]'
           } ${isEditMode ? 'cursor-pointer' : 'cursor-default'}`}
         >
-          {profile.avatarUrl && !avatarFailed ? (
+          {displayedAvatarUrl && !avatarFailed ? (
             <img
-              src={profile.avatarUrl}
+              src={displayedAvatarUrl}
               alt={profile.displayName}
               referrerPolicy="no-referrer"
               onError={() => setAvatarFailed(true)}
@@ -80,10 +81,16 @@ export function ProfileSidebar({
             </div>
           )}
 
-          {isEditMode ? (
+          {isUploading ? (
+            <UploadProgressOverlay
+              progress={avatarUploadProgress ?? 0}
+              roundedClass="rounded-full"
+              compact={isMobileFrame}
+            />
+          ) : isEditMode ? (
             <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/45 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-xs font-medium">
               <Camera className="w-5 h-5" />
-              <span>{isUploading ? 'Saving...' : 'Replace'}</span>
+              <span>Replace</span>
             </span>
           ) : null}
         </button>

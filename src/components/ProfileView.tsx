@@ -10,7 +10,14 @@ import {
   TileType,
   ViewportMode,
 } from '../types/kurotiles';
-import { DEMO_HANDLE, resetDemoProfile, saveProfile, uploadImage } from '../services/profileService';
+import {
+  createPreviewUrl,
+  DEMO_HANDLE,
+  resetDemoProfile,
+  revokePreviewUrl,
+  saveProfile,
+  uploadImage,
+} from '../services/profileService';
 import {
   appendTile,
   removeTile,
@@ -44,6 +51,18 @@ interface ModalState {
   tile: Tile | null;
 }
 
+function hasPendingBlobUrl(doc: ProfileDocument): boolean {
+  if (doc.profile.avatarUrl.startsWith('blob:')) {
+    return true;
+  }
+  return doc.tiles.some(
+    (tile) =>
+      tile.content.imageUrl?.startsWith('blob:') ||
+      tile.content.coverImageUrl?.startsWith('blob:') ||
+      tile.content.previewImages?.some((img) => img.startsWith('blob:'))
+  );
+}
+
 function createTileId(type: TileType): string {
   const randomPart = Math.random().toString(36).slice(2, 8);
   return `tile-${type}-${Date.now()}-${randomPart}`;
@@ -67,6 +86,8 @@ export function ProfileView({
   const [toast, setToast] = useState<ToastState | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
   const [saveStatus, setSaveStatus] = useState<DockSaveStatus>('idle');
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
+  const [avatarUploadProgress, setAvatarUploadProgress] = useState<number | null>(null);
   const [modal, setModal] = useState<ModalState>({
     open: false,
     mode: 'create',
@@ -116,6 +137,9 @@ export function ProfileView({
 
   const commitSave = useCallback(
     async (nextDoc: ProfileDocument) => {
+      if (!isDemo && hasPendingBlobUrl(nextDoc)) {
+        return;
+      }
       setSaveStatus('saving');
       if (savedClearTimerRef.current !== null) {
         window.clearTimeout(savedClearTimerRef.current);
@@ -132,7 +156,7 @@ export function ProfileView({
         showToast(message, 'error');
       }
     },
-    [showToast]
+    [isDemo, showToast]
   );
 
   const persistDocument = useCallback(
@@ -168,11 +192,17 @@ export function ProfileView({
   }
 
   async function handleUploadAvatar(file: File) {
-    if (!canEdit) {
+    if (!canEdit || avatarUploadProgress !== null) {
       return;
     }
+    const previewUrl = createPreviewUrl(file);
+    setAvatarPreviewUrl(previewUrl);
+    setAvatarUploadProgress(0);
     try {
-      const uploaded = await uploadImage(file, { isDemo });
+      const uploaded = await uploadImage(file, {
+        isDemo,
+        onProgress: (progress) => setAvatarUploadProgress(progress),
+      });
       const nextDoc: ProfileDocument = {
         ...doc,
         profile: { ...doc.profile, avatarUrl: uploaded.url },
@@ -181,6 +211,10 @@ export function ProfileView({
       showToast('Avatar updated');
     } catch {
       showToast('Could not update avatar', 'error');
+    } finally {
+      revokePreviewUrl(previewUrl);
+      setAvatarPreviewUrl(null);
+      setAvatarUploadProgress(null);
     }
   }
 
@@ -415,6 +449,8 @@ export function ProfileView({
               viewport="mobile"
               isEditMode={activeEditMode}
               isDemo={isDemo}
+              avatarPreviewUrl={avatarPreviewUrl}
+              avatarUploadProgress={avatarUploadProgress}
               onUpdateProfile={handleUpdateProfile}
               onUploadAvatar={handleUploadAvatar}
               onResetDemo={() => void handleResetDemo()}
@@ -438,6 +474,8 @@ export function ProfileView({
               viewport="desktop"
               isEditMode={activeEditMode}
               isDemo={isDemo}
+              avatarPreviewUrl={avatarPreviewUrl}
+              avatarUploadProgress={avatarUploadProgress}
               onUpdateProfile={handleUpdateProfile}
               onUploadAvatar={handleUploadAvatar}
               onResetDemo={() => void handleResetDemo()}
@@ -480,7 +518,7 @@ export function ProfileView({
             initialTile={modal.tile}
             onClose={() => setModal((prev) => ({ ...prev, open: false, tile: null }))}
             onSave={handleSaveModal}
-            onUploadImage={(file) => uploadImage(file, { isDemo })}
+            onUploadImage={(file, onProgress) => uploadImage(file, { isDemo, onProgress })}
           />
         </>
       ) : null}

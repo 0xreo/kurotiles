@@ -5,12 +5,15 @@ import { auth } from '@/lib/auth';
 const f = createUploadthing();
 
 export const ourFileRouter = {
-  imageUploader: f({
-    image: {
-      maxFileSize: '1MB',
-      maxFileCount: 1,
+  imageUploader: f(
+    {
+      image: {
+        maxFileSize: '1MB',
+        maxFileCount: 1,
+      },
     },
-  })
+    { awaitServerData: false }
+  )
     .middleware(async ({ req }) => {
       const session = await auth.api.getSession({ headers: req.headers });
       if (!session?.user) {

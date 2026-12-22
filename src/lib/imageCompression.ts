@@ -7,7 +7,7 @@ export interface CompressedImageResult {
 }
 
 const MAX_DIMENSION = 1200;
-const WEBP_QUALITY = 0.8;
+const WEBP_QUALITY = 0.78;
 
 function estimateBase64Bytes(dataUrl: string): number {
   const commaIndex = dataUrl.indexOf(',');
@@ -15,22 +15,7 @@ function estimateBase64Bytes(dataUrl: string): number {
   return Math.floor((base64.length * 3) / 4);
 }
 
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        resolve(reader.result);
-      } else {
-        reject(new Error('Unable to read image file.'));
-      }
-    };
-    reader.onerror = () => reject(new Error('Failed to read image file.'));
-    reader.readAsDataURL(file);
-  });
-}
-
-function loadImage(src: string): Promise<HTMLImageElement> {
+function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
@@ -39,34 +24,67 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+async function decodeImageSource(
+  file: File
+): Promise<{ source: CanvasImageSource; width: number; height: number; cleanup: () => void }> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      return {
+        source: bitmap,
+        width: bitmap.width,
+        height: bitmap.height,
+        cleanup: () => bitmap.close(),
+      };
+    } catch {
+      void 0;
+    }
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await loadImageElement(objectUrl);
+    return {
+      source: image,
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+      cleanup: () => URL.revokeObjectURL(objectUrl),
+    };
+  } catch (err) {
+    URL.revokeObjectURL(objectUrl);
+    throw err;
+  }
+}
+
 async function renderScaledCanvas(
   file: File,
   maxDimension: number
-): Promise<{ canvas: HTMLCanvasElement | null; sourceUrl: string; width: number; height: number }> {
-  const sourceUrl = await readFileAsDataUrl(file);
-  const image = await loadImage(sourceUrl);
+): Promise<{ canvas: HTMLCanvasElement | null; width: number; height: number }> {
+  const decoded = await decodeImageSource(file);
+  try {
+    const longestSide = Math.max(decoded.width, decoded.height);
+    const scale = longestSide > maxDimension ? maxDimension / longestSide : 1;
+    const targetWidth = Math.max(1, Math.round(decoded.width * scale));
+    const targetHeight = Math.max(1, Math.round(decoded.height * scale));
 
-  const longestSide = Math.max(image.naturalWidth, image.naturalHeight);
-  const scale = longestSide > maxDimension ? maxDimension / longestSide : 1;
-  const targetWidth = Math.max(1, Math.round(image.naturalWidth * scale));
-  const targetHeight = Math.max(1, Math.round(image.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
 
-  const canvas = document.createElement('canvas');
-  canvas.width = targetWidth;
-  canvas.height = targetHeight;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      return {
+        canvas: null,
+        width: decoded.width,
+        height: decoded.height,
+      };
+    }
 
-  const context = canvas.getContext('2d');
-  if (!context) {
-    return {
-      canvas: null,
-      sourceUrl,
-      width: image.naturalWidth,
-      height: image.naturalHeight,
-    };
+    context.drawImage(decoded.source, 0, 0, targetWidth, targetHeight);
+    return { canvas, width: targetWidth, height: targetHeight };
+  } finally {
+    decoded.cleanup();
   }
-
-  context.drawImage(image, 0, 0, targetWidth, targetHeight);
-  return { canvas, sourceUrl, width: targetWidth, height: targetHeight };
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: number): Promise<Blob | null> {
@@ -75,18 +93,34 @@ function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: numb
   });
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Unable to read image blob.'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Failed to read image blob.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 export async function compressImageToWebP(
   file: File,
   maxDimension: number = MAX_DIMENSION,
   quality: number = WEBP_QUALITY
 ): Promise<CompressedImageResult> {
-  const { canvas, sourceUrl, width, height } = await renderScaledCanvas(file, maxDimension);
+  const { canvas, width, height } = await renderScaledCanvas(file, maxDimension);
   if (!canvas) {
+    const dataUrl = await blobToDataUrl(file);
     return {
-      dataUrl: sourceUrl,
+      dataUrl,
       width,
       height,
-      byteSize: estimateBase64Bytes(sourceUrl),
+      byteSize: estimateBase64Bytes(dataUrl),
       mimeType: file.type || 'image/jpeg',
     };
   }
