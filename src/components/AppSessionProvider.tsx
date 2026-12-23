@@ -15,11 +15,7 @@ interface AppSessionContextValue {
   resolvePrefillHandle: (routeHandle?: string) => string;
   handleSignIn: (provider: AuthProvider, routeHandle?: string, nextUrl?: string) => Promise<void>;
   handleSignOut: () => Promise<void>;
-  handleCompleteOnboarding: (
-    handle: string,
-    turnstileToken: string,
-    seed?: CreateProfileSeed
-  ) => Promise<void>;
+  handleCompleteOnboarding: (handle: string, seed?: CreateProfileSeed) => Promise<void>;
   handleClaimWithHandle: (handle: string) => void;
   handleClaimFromNotFound: (username: string) => void;
 }
@@ -117,14 +113,14 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
   }, [router]);
 
   const handleCompleteOnboarding = useCallback(
-    async (handle: string, turnstileToken: string, seed?: CreateProfileSeed) => {
+    async (handle: string, seed?: CreateProfileSeed) => {
       if (!currentUser) {
         savePendingHandle(handle);
         setPendingHandle(handle);
         router.push(`/login${handle ? `?handle=${encodeURIComponent(handle)}` : ''}`);
         return;
       }
-      const created = await createProfile(handle, turnstileToken, seed);
+      const created = await createProfile(handle, seed);
       setClaimedHandle(created.profile.handle);
       clearPendingHandle();
       setPendingHandle('');

@@ -391,13 +391,17 @@ export function TileEditorModal({
         setCoverImageUrl(result.url);
       }
       setUploadStatus(`Optimized ${formatBytes(result.byteSize)} WebP`);
-    } catch {
+    } catch (err) {
       if (target === 'photo') {
         setImageUrl(previousUrl);
       } else {
         setCoverImageUrl(previousUrl);
       }
-      setError('Could not process that image. Please try another file.');
+      setError(
+        err instanceof Error && err.message.includes('30-image limit')
+          ? err.message
+          : 'Could not process that image. Please try another file.'
+      );
     } finally {
       revokePreviewUrl(previewUrl);
       setIsUploading(false);
@@ -795,7 +799,7 @@ export function TileEditorModal({
                 <>
                   <div>
                     <span className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
-                      Image (auto-converted to WebP)
+                      Image
                     </span>
                     {imageUrl ? (
                       <div className="relative rounded-2xl overflow-hidden border border-black/8 h-48 bg-zinc-100">

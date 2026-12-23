@@ -186,7 +186,6 @@ export interface CreateProfileSeed {
 
 export async function createProfile(
   username: string,
-  turnstileToken: string,
   seed?: CreateProfileSeed
 ): Promise<ProfileDocument> {
   const normalized = username.trim().toLowerCase();
@@ -199,7 +198,6 @@ export async function createProfile(
       bio: seed?.bio?.trim() || '',
       avatarUrl: seed?.avatarUrl || null,
       tiles: seed?.tiles ?? [],
-      turnstileToken,
     }),
   });
 
@@ -320,12 +318,23 @@ export async function uploadImage(
   options?.onProgress?.(5);
   const webpFile = await compressImageToWebPFile(file);
   options?.onProgress?.(15);
-  const uploaded = await uploadFiles('imageUploader', {
-    files: [webpFile],
-    onUploadProgress: ({ progress }) => {
-      options?.onProgress?.(Math.max(15, Math.min(100, Math.round(progress))));
-    },
-  });
+  let uploaded;
+  try {
+    uploaded = await uploadFiles('imageUploader', {
+      files: [webpFile],
+      onUploadProgress: ({ progress }) => {
+        options?.onProgress?.(Math.max(15, Math.min(100, Math.round(progress))));
+      },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : '';
+    if (message.includes('30-image limit')) {
+      throw new Error(
+        'You have reached the 30-image limit. Delete an unused image before uploading a new one.'
+      );
+    }
+    throw new Error(message || 'Image upload failed.');
+  }
   const first = uploaded[0];
   if (!first?.ufsUrl) {
     throw new Error('Image upload failed.');

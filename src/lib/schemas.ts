@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const MAX_USER_MEDIA_ASSETS = 30;
+
 const USERNAME_REGEX = /^[a-z0-9_-]{3,24}$/;
 
 export const RESERVED_USERNAMES = new Set([
@@ -132,7 +134,6 @@ export const createProfileInputSchema = z.object({
   bio: z.string().max(400).default(''),
   avatarUrl: optionalSafeUrlSchema.nullable().optional(),
   tiles: z.array(tileSchema).max(100).default([]),
-  turnstileToken: z.string().trim().min(1, 'Verification is required.'),
 });
 
 export const updateProfileInputSchema = z.object({

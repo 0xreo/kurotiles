@@ -308,8 +308,12 @@ export function ProfileView({
       };
       persistDocument(nextDoc, true);
       showToast('Avatar updated');
-    } catch {
-      showToast('Could not update avatar', 'error');
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message.includes('30-image limit')
+          ? err.message
+          : 'Could not update avatar';
+      showToast(message, 'error');
     } finally {
       activeUploadCountRef.current = Math.max(0, activeUploadCountRef.current - 1);
       revokePreviewUrl(previewUrl);
@@ -323,11 +327,16 @@ export function ProfileView({
       activeUploadCountRef.current += 1;
       try {
         return await uploadImage(file, { isDemo, onProgress });
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('30-image limit')) {
+          showToast(err.message, 'error');
+        }
+        throw err;
       } finally {
         activeUploadCountRef.current = Math.max(0, activeUploadCountRef.current - 1);
       }
     },
-    [isDemo]
+    [isDemo, showToast]
   );
 
   function handleSectionsCommit(sections: GridSection[], cols: number) {

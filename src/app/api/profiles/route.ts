@@ -6,7 +6,6 @@ import { auth } from '@/lib/auth';
 import { db } from '@/db';
 import { profiles } from '@/db/schema';
 import { createProfileInputSchema } from '@/lib/schemas';
-import { verifyTurnstileToken } from '@/lib/turnstile';
 
 export async function POST(request: NextRequest) {
   const reqHeaders = await headers();
@@ -26,16 +25,6 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? 'Invalid profile payload.' },
-      { status: 400 }
-    );
-  }
-
-  const forwardedFor = reqHeaders.get('x-forwarded-for');
-  const remoteIp = forwardedFor ? forwardedFor.split(',')[0]?.trim() : reqHeaders.get('x-real-ip');
-  const turnstileValid = await verifyTurnstileToken(parsed.data.turnstileToken, remoteIp);
-  if (!turnstileValid) {
-    return NextResponse.json(
-      { error: 'Human verification failed. Please try again.' },
       { status: 400 }
     );
   }
