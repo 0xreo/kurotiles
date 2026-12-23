@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -574,6 +575,13 @@ export function LandingPage({
                     Open my page
                   </button>
                   <span aria-hidden="true" className="text-zinc-300">·</span>
+                  <Link
+                    href="/explore"
+                    className="hover:text-zinc-900 transition-colors whitespace-nowrap"
+                  >
+                    Explore
+                  </Link>
+                  <span aria-hidden="true" className="text-zinc-300">·</span>
                   <button
                     type="button"
                     onClick={onOpenDemo}
@@ -591,6 +599,13 @@ export function LandingPage({
                   >
                     Log in
                   </button>
+                  <span aria-hidden="true" className="text-zinc-300">·</span>
+                  <Link
+                    href="/explore"
+                    className="hover:text-zinc-900 transition-colors whitespace-nowrap"
+                  >
+                    Explore
+                  </Link>
                   <span aria-hidden="true" className="text-zinc-300">·</span>
                   <button
                     type="button"
@@ -875,6 +890,12 @@ export function LandingPage({
 
             <div className="flex flex-col gap-2.5">
               <span className="font-semibold text-[#0F0F11]">Explore</span>
+              <Link
+                href="/explore"
+                className="text-left text-zinc-500 hover:text-zinc-900 transition-colors"
+              >
+                Templates
+              </Link>
               <button
                 type="button"
                 onClick={onOpenDemo}

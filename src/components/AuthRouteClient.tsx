@@ -5,7 +5,13 @@ import { DEMO_HANDLE } from '@/services/profileService';
 import { useAppSession } from './AppSessionProvider';
 import { AuthPage } from './AuthPage';
 
-export function AuthRouteClient({ prefillHandle = '' }: { prefillHandle?: string }) {
+export function AuthRouteClient({
+  prefillHandle = '',
+  nextUrl = '',
+}: {
+  prefillHandle?: string;
+  nextUrl?: string;
+}) {
   const router = useRouter();
   const { authLoaded, handleSignIn } = useAppSession();
 
@@ -19,7 +25,7 @@ export function AuthRouteClient({ prefillHandle = '' }: { prefillHandle?: string
 
   return (
     <AuthPage
-      onSignIn={(provider) => handleSignIn(provider, prefillHandle)}
+      onSignIn={(provider) => handleSignIn(provider, prefillHandle, nextUrl)}
       onBackHome={() => router.push('/')}
       onOpenDemo={() => router.push(`/${DEMO_HANDLE}`)}
     />

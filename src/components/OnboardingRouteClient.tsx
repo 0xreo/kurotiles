@@ -7,7 +7,13 @@ import { useAppSession } from './AppSessionProvider';
 import { AuthPage } from './AuthPage';
 import { OnboardingWizard } from './OnboardingWizard';
 
-export function OnboardingRouteClient({ prefillHandle = '' }: { prefillHandle?: string }) {
+export function OnboardingRouteClient({
+  prefillHandle = '',
+  prefillTemplate = '',
+}: {
+  prefillHandle?: string;
+  prefillTemplate?: string;
+}) {
   const router = useRouter();
   const {
     currentUser,
@@ -47,6 +53,7 @@ export function OnboardingRouteClient({ prefillHandle = '' }: { prefillHandle?: 
     <OnboardingWizard
       currentUser={currentUser}
       prefillHandle={resolvePrefillHandle(prefillHandle)}
+      prefillTemplate={prefillTemplate}
       onComplete={handleCompleteOnboarding}
       onSignOut={handleSignOut}
       onBackHome={() => router.push('/')}

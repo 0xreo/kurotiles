@@ -16,7 +16,9 @@ import { AuthUser } from '../types/kurotiles';
 import { normalizeHandle, validateHandle } from '../lib/validation';
 import {
   BentoTemplate,
+  getTemplateById,
   getTemplatesForProfession,
+  getTemplateShowcaseBySlug,
   PROFESSION_OPTIONS,
   ProfessionOptionId,
   TemplateFieldValues,
@@ -28,6 +30,7 @@ import { KurotilesLogo } from './KurotilesLogo';
 interface OnboardingWizardProps {
   currentUser: AuthUser;
   prefillHandle: string;
+  prefillTemplate?: string;
   onComplete: (handle: string, turnstileToken: string, seed?: CreateProfileSeed) => Promise<void>;
   onSignOut: () => Promise<void>;
   onBackHome: () => void;
@@ -101,17 +104,30 @@ function TemplateMiniPreview({ cells }: { cells: TemplatePreviewCell[] }) {
 export function OnboardingWizard({
   currentUser,
   prefillHandle,
+  prefillTemplate = '',
   onComplete,
   onSignOut,
   onBackHome,
 }: OnboardingWizardProps) {
+  const preselectedTemplate = useMemo(() => {
+    if (!prefillTemplate) {
+      return undefined;
+    }
+    const showcase = getTemplateShowcaseBySlug(prefillTemplate);
+    return showcase ? getTemplateById(showcase.id) : getTemplateById(prefillTemplate);
+  }, [prefillTemplate]);
+
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [rawHandle, setRawHandle] = useState(prefillHandle);
   const [handleStatus, setHandleStatus] = useState<HandleStatus>('idle');
   const [handleError, setHandleError] = useState('');
-  const [profession, setProfession] = useState<ProfessionOptionId>('developer');
+  const [profession, setProfession] = useState<ProfessionOptionId>(
+    preselectedTemplate?.profession ?? 'developer'
+  );
   const [customProfession, setCustomProfession] = useState('');
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('dev-minimal');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
+    preselectedTemplate?.id ?? 'dev-minimal'
+  );
   const [fieldValues, setFieldValues] = useState<TemplateFieldValues>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
@@ -131,6 +147,13 @@ export function OnboardingWizard({
       setRawHandle(prefillHandle);
     }
   }, [prefillHandle]);
+
+  useEffect(() => {
+    if (preselectedTemplate) {
+      setProfession(preselectedTemplate.profession);
+      setSelectedTemplateId(preselectedTemplate.id);
+    }
+  }, [preselectedTemplate]);
 
   useEffect(() => {
     if (!templates.some((item) => item.id === selectedTemplateId) && templates[0]) {
@@ -416,7 +439,7 @@ export function OnboardingWizard({
                     <button
                       type="button"
                       disabled={isSubmitting}
-                      onClick={() => setStep(3)}
+                      onClick={() => setStep(preselectedTemplate ? 5 : 3)}
                       className="text-left rounded-[22px] bg-[#F4F6FF] hover:bg-[#EEF2FF] border border-[#6C7CFF]/25 hover:border-[#6C7CFF] p-6 transition-all shadow-[0_2px_8px_rgba(108,124,255,0.08)] hover:shadow-[0_10px_24px_rgba(108,124,255,0.16)] cursor-pointer flex flex-col justify-between min-h-[188px] group"
                     >
                       <span className="w-11 h-11 rounded-[14px] bg-[#6C7CFF] text-white inline-flex items-center justify-center group-hover:scale-105 transition-transform">
@@ -424,10 +447,14 @@ export function OnboardingWizard({
                       </span>
                       <div className="mt-6">
                         <p className="text-[16px] font-bold tracking-[-0.015em] text-[#0F0F11]">
-                          Pick from a template
+                          {preselectedTemplate
+                            ? `Use ${preselectedTemplate.name}`
+                            : 'Pick from a template'}
                         </p>
                         <p className="mt-1.5 text-[13px] leading-[1.5] text-zinc-600">
-                          Start with a handcrafted layout tailored to your craft and tweak it.
+                          {preselectedTemplate
+                            ? 'Customize your selected template and launch your page.'
+                            : 'Start with a handcrafted layout tailored to your craft and tweak it.'}
                         </p>
                       </div>
                     </button>

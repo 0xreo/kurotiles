@@ -13,7 +13,7 @@ interface AppSessionContextValue {
   authLoaded: boolean;
   profileLoaded: boolean;
   resolvePrefillHandle: (routeHandle?: string) => string;
-  handleSignIn: (provider: AuthProvider, routeHandle?: string) => Promise<void>;
+  handleSignIn: (provider: AuthProvider, routeHandle?: string, nextUrl?: string) => Promise<void>;
   handleSignOut: () => Promise<void>;
   handleCompleteOnboarding: (
     handle: string,
@@ -88,11 +88,15 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
   );
 
   const handleSignIn = useCallback(
-    async (provider: AuthProvider, routeHandle: string = '') => {
+    async (provider: AuthProvider, routeHandle: string = '', nextUrl: string = '') => {
+      const safeNext =
+        nextUrl.startsWith('/') && !nextUrl.startsWith('//') ? nextUrl : '';
       const resolvedHandle = resolvePrefillHandle(routeHandle);
-      const callbackURL = resolvedHandle
-        ? `/onboarding?handle=${encodeURIComponent(resolvedHandle)}`
-        : '/onboarding';
+      const callbackURL =
+        safeNext ||
+        (resolvedHandle
+          ? `/onboarding?handle=${encodeURIComponent(resolvedHandle)}`
+          : '/onboarding');
       const result = await authClient.signIn.social({
         provider,
         callbackURL,

@@ -11,6 +11,14 @@ export type ProfessionOptionId =
   | 'writer'
   | 'other';
 
+export type TemplateCategory =
+  | 'Featured'
+  | 'Tech & Dev'
+  | 'Art & Design'
+  | 'Founders'
+  | 'Creators'
+  | 'Writing';
+
 export interface ProfessionOption {
   id: ProfessionOptionId;
   label: string;
@@ -53,15 +61,42 @@ export interface BuiltTemplateProfile {
 
 export interface BentoTemplate {
   id: string;
+  slug: string;
   profession: ProfessionOptionId;
+  category: TemplateCategory;
   name: string;
   description: string;
   preview: TemplatePreviewCell[];
   fields: TemplateField[];
   defaultDisplayName: string;
   defaultBio: string;
+  sampleName: string;
+  sampleHandle: string;
+  sampleBio: string;
+  sampleAvatar: string;
   build: (handle: string, values: TemplateFieldValues, customProfession?: string) => BuiltTemplateProfile;
 }
+
+export interface TemplateShowcase {
+  id: string;
+  slug: string;
+  profession: ProfessionOptionId;
+  category: TemplateCategory;
+  name: string;
+  description: string;
+  sampleName: string;
+  sampleHandle: string;
+  sampleBio: string;
+  sampleAvatar: string;
+  tiles: Tile[];
+}
+
+const AVATAR_DESIGNER = '/assets/images/avatar_portrait_1797776559297.jpg';
+const AVATAR_DEVELOPER = '/assets/images/avatar_developer_1797779847186.jpg';
+const AVATAR_PHOTOGRAPHER = '/assets/images/avatar_photographer_1797779847166.jpg';
+const AVATAR_FOUNDER = '/assets/images/avatar_founder_1797779847251.jpg';
+const AVATAR_CREATOR = '/assets/images/avatar_musician_1797779847373.jpg';
+const AVATAR_WRITER = '/assets/images/avatar_writer_1797779848599.jpg';
 
 const PHOTO_DESK = '/assets/images/photo_desk_setup_1797776548291.jpg';
 const PHOTO_WALK = '/assets/images/photo_city_walk_1797776548567.jpg';
@@ -248,11 +283,17 @@ function resolveBio(values: TemplateFieldValues, fallback: string, customProfess
 export const BENTO_TEMPLATES: BentoTemplate[] = [
   {
     id: 'dev-minimal',
+    slug: 'developer',
     profession: 'developer',
+    category: 'Tech & Dev',
     name: 'Minimal Dev',
     description: 'Clean GitHub card, X updates, city map, and desk shot.',
     defaultDisplayName: 'Alex Mercer',
     defaultBio: 'Software engineer building fast web apps, calm interfaces, and open-source tools.',
+    sampleName: 'Alex Mercer',
+    sampleHandle: 'alexmercer',
+    sampleBio: 'Software engineer building fast web apps, calm interfaces, and open-source tools.',
+    sampleAvatar: AVATAR_DEVELOPER,
     preview: [
       { id: 'p1', size: '2x1', color: '#F4F4F5', kind: 'link', label: 'GitHub' },
       { id: 'p2', size: '1x1', color: '#F0F7FF', kind: 'link', label: 'X' },
@@ -285,11 +326,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'dev-oss',
+    slug: 'open-source',
     profession: 'developer',
+    category: 'Tech & Dev',
     name: 'Open Source Showcase',
     description: 'Highlight pinned projects, GitHub activity, and technical links.',
     defaultDisplayName: 'Kenji Sato',
     defaultBio: 'Systems engineer maintaining open-source developer tooling and local-first libraries.',
+    sampleName: 'Kenji Sato',
+    sampleHandle: 'kenjisato',
+    sampleBio: 'Systems engineer maintaining open-source developer tooling and local-first libraries.',
+    sampleAvatar: AVATAR_DEVELOPER,
     preview: [
       { id: 'p1', size: '2x2', color: '#111113', kind: 'dark', label: 'Repos' },
       { id: 'p2', size: '2x1', color: '#F4F4F5', kind: 'link', label: 'GitHub' },
@@ -320,11 +367,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'dev-builder',
+    slug: 'indie-builder',
     profession: 'developer',
+    category: 'Tech & Dev',
     name: 'Indie Builder',
     description: 'Compact product showcase mixed with changelog notes and socials.',
     defaultDisplayName: 'Samir Patel',
     defaultBio: 'Building calm, useful software products in public. One shipped experiment at a time.',
+    sampleName: 'Samir Patel',
+    sampleHandle: 'samirpatel',
+    sampleBio: 'Building calm, useful software products in public. One shipped experiment at a time.',
+    sampleAvatar: AVATAR_FOUNDER,
     preview: [
       { id: 'p1', size: '2x1', color: '#E2E8F0', kind: 'photo', label: 'App' },
       { id: 'p2', size: '1x1', color: '#F0F7FF', kind: 'link', label: 'X' },
@@ -356,11 +409,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'des-portfolio',
+    slug: 'designer',
     profession: 'designer',
+    category: 'Art & Design',
     name: 'Visual Portfolio',
     description: 'Image-forward bento grid paired with Dribbble, X, and availability.',
     defaultDisplayName: 'Ananya Sen',
     defaultBio: 'Product designer crafting quiet interfaces, design systems, and tactile interactions.',
+    sampleName: 'Ananya Sen',
+    sampleHandle: 'ananyasen',
+    sampleBio: 'Product designer crafting quiet interfaces, design systems, and tactile interactions.',
+    sampleAvatar: AVATAR_DESIGNER,
     preview: [
       { id: 'p1', size: '2x2', color: '#E2E8F0', kind: 'photo', label: 'Work' },
       { id: 'p2', size: '1x1', color: '#FFF0F5', kind: 'link', label: 'Dribbble' },
@@ -391,11 +450,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'des-systems',
+    slug: 'design-systems',
     profession: 'designer',
+    category: 'Art & Design',
     name: 'Design Systems Lead',
     description: 'Structured case-study rhythm with LinkedIn, notes, and studio setup.',
     defaultDisplayName: 'Maya Lin',
     defaultBio: 'Staff designer specializing in multi-brand design systems and accessibility craft.',
+    sampleName: 'Maya Lin',
+    sampleHandle: 'mayalin',
+    sampleBio: 'Staff designer specializing in multi-brand design systems and accessibility craft.',
+    sampleAvatar: AVATAR_DESIGNER,
     preview: [
       { id: 'p1', size: '2x1', color: '#E2E8F0', kind: 'photo', label: 'Tokens' },
       { id: 'p2', size: '2x1', color: '#F0F7FF', kind: 'link', label: 'LinkedIn' },
@@ -425,11 +490,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'des-studio',
+    slug: 'design-studio',
     profession: 'designer',
+    category: 'Art & Design',
     name: 'Studio & Services',
     description: 'Showcase your creative offerings, portfolio site, and contact callout.',
     defaultDisplayName: 'Leo Vance',
     defaultBio: 'Independent brand & web designer partnering with early-stage founders.',
+    sampleName: 'Leo Vance',
+    sampleHandle: 'leovance',
+    sampleBio: 'Independent brand & web designer partnering with early-stage founders.',
+    sampleAvatar: AVATAR_CREATOR,
     preview: [
       { id: 'p1', size: '2x1', color: '#111113', kind: 'dark', label: 'Book' },
       { id: 'p2', size: '2x1', color: '#E2E8F0', kind: 'photo', label: 'Studio' },
@@ -460,11 +531,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'photo-gallery',
+    slug: 'photographer',
     profession: 'photographer',
+    category: 'Art & Design',
     name: 'Editorial Gallery',
     description: 'Generous photo tiles front and center with Instagram and city map.',
     defaultDisplayName: 'Mila Hart',
     defaultBio: 'Portrait and travel photographer capturing quiet morning light and honest frames.',
+    sampleName: 'Mila Hart',
+    sampleHandle: 'milahart',
+    sampleBio: 'Portrait and travel photographer capturing quiet morning light and honest frames.',
+    sampleAvatar: AVATAR_PHOTOGRAPHER,
     preview: [
       { id: 'p1', size: '2x2', color: '#E2E8F0', kind: 'photo', label: 'Series' },
       { id: 'p2', size: '2x1', color: '#FFF0F5', kind: 'link', label: 'Instagram' },
@@ -494,11 +571,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'photo-booking',
+    slug: 'film-booking',
     profession: 'photographer',
+    category: 'Art & Design',
     name: 'Booking & Film',
     description: 'Session notes, social channels, and featured film frame strip.',
     defaultDisplayName: 'Noah Brooks',
     defaultBio: '35mm and digital photographer available for portraits, events, and brand shoots.',
+    sampleName: 'Noah Brooks',
+    sampleHandle: 'noahbrooks',
+    sampleBio: '35mm and digital photographer available for portraits, events, and brand shoots.',
+    sampleAvatar: AVATAR_PHOTOGRAPHER,
     preview: [
       { id: 'p1', size: '2x1', color: '#E2E8F0', kind: 'photo', label: '35mm' },
       { id: 'p2', size: '2x1', color: '#111113', kind: 'dark', label: 'Book' },
@@ -529,11 +612,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'creator-social',
+    slug: 'creator',
     profession: 'creator',
+    category: 'Creators',
     name: 'Video & Social Hub',
     description: 'Connect YouTube, TikTok, Instagram, and Spotify in one vibrant grid.',
     defaultDisplayName: 'Kai Rivera',
     defaultBio: 'Making short films, gear breakdowns, and weekly deep dives on creative tools.',
+    sampleName: 'Kai Rivera',
+    sampleHandle: 'kairivera',
+    sampleBio: 'Making short films, gear breakdowns, and weekly deep dives on creative tools.',
+    sampleAvatar: AVATAR_CREATOR,
     preview: [
       { id: 'p1', size: '2x1', color: '#FEF2F2', kind: 'link', label: 'YouTube' },
       { id: 'p2', size: '1x1', color: '#FFF0F5', kind: 'link', label: 'IG' },
@@ -564,11 +653,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'creator-starter',
+    slug: 'creator-starter',
     profession: 'creator',
+    category: 'Creators',
     name: 'Creator Starter',
     description: 'Balanced hub for newsletter, sponsorships, and top social links.',
     defaultDisplayName: 'Zoe Park',
     defaultBio: 'Independent creator sharing honest tutorials, templates, and behind-the-scenes clips.',
+    sampleName: 'Zoe Park',
+    sampleHandle: 'zoepark',
+    sampleBio: 'Independent creator sharing honest tutorials, templates, and behind-the-scenes clips.',
+    sampleAvatar: AVATAR_DESIGNER,
     preview: [
       { id: 'p1', size: '2x1', color: '#E2E8F0', kind: 'photo', label: 'Drop' },
       { id: 'p2', size: '2x1', color: '#FFF7ED', kind: 'link', label: 'Letter' },
@@ -598,11 +693,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'founder-metrics',
+    slug: 'founder',
     profession: 'founder',
+    category: 'Founders',
     name: 'Company & Metrics',
     description: 'Highlight your startup link, traction notes, LinkedIn, and HQ city.',
     defaultDisplayName: 'Darius Cole',
     defaultBio: 'Co-founder & CEO building calm B2B software with a small, focused team.',
+    sampleName: 'Darius Cole',
+    sampleHandle: 'dariuscole',
+    sampleBio: 'Co-founder & CEO building calm B2B software with a small, focused team.',
+    sampleAvatar: AVATAR_FOUNDER,
     preview: [
       { id: 'p1', size: '2x1', color: '#E2E8F0', kind: 'photo', label: 'HQ' },
       { id: 'p2', size: '1x1', color: '#F0F7FF', kind: 'note', label: '420+' },
@@ -635,11 +736,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'founder-operator',
+    slug: 'operator',
     profession: 'founder',
+    category: 'Founders',
     name: 'Operator Profile',
     description: 'Minimal executive card focused on writing, LinkedIn, and advising.',
     defaultDisplayName: 'Elena Novak',
     defaultBio: 'Product operator, angel investor, and advisor to seed-stage teams.',
+    sampleName: 'Elena Novak',
+    sampleHandle: 'elenanovak',
+    sampleBio: 'Product operator, angel investor, and advisor to seed-stage teams.',
+    sampleAvatar: AVATAR_WRITER,
     preview: [
       { id: 'p1', size: '2x1', color: '#F0F7FF', kind: 'link', label: 'LinkedIn' },
       { id: 'p2', size: '2x1', color: '#FFF7ED', kind: 'link', label: 'Substack' },
@@ -669,11 +776,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'writer-monograph',
+    slug: 'writer',
     profession: 'writer',
+    category: 'Writing',
     name: 'Essayist Monograph',
     description: 'Calm reading layout with featured essay photo, quote, and Substack.',
     defaultDisplayName: 'Hannah Reed',
     defaultBio: 'Essayist exploring slow technology, interface craft, and independent publishing.',
+    sampleName: 'Hannah Reed',
+    sampleHandle: 'hannahreed',
+    sampleBio: 'Essayist exploring slow technology, interface craft, and independent publishing.',
+    sampleAvatar: AVATAR_WRITER,
     preview: [
       { id: 'p1', size: '2x1', color: '#E2E8F0', kind: 'photo', label: 'Essay' },
       { id: 'p2', size: '2x1', color: '#FFFBEB', kind: 'note', label: 'Quote' },
@@ -703,11 +816,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'writer-newsletter',
+    slug: 'newsletter-club',
     profession: 'writer',
+    category: 'Writing',
     name: 'Newsletter & Club',
     description: 'Pair your Substack publication with a reader Discord and city map.',
     defaultDisplayName: 'Clara Morales',
     defaultBio: 'Writer, researcher, and host of a quiet weekly book & essay club.',
+    sampleName: 'Clara Morales',
+    sampleHandle: 'claramorales',
+    sampleBio: 'Writer, researcher, and host of a quiet weekly book & essay club.',
+    sampleAvatar: AVATAR_WRITER,
     preview: [
       { id: 'p1', size: '2x1', color: '#FFF7ED', kind: 'link', label: 'Substack' },
       { id: 'p2', size: '2x1', color: '#EEF2FF', kind: 'link', label: 'Discord' },
@@ -738,11 +857,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'other-clean',
+    slug: 'starter',
     profession: 'other',
+    category: 'Featured',
     name: 'Clean Bento Starter',
     description: 'Versatile layout with website, two socials, photo, and location map.',
     defaultDisplayName: 'Jordan Ellis',
     defaultBio: 'Sharing what I am working on, favorite links, and places around the web.',
+    sampleName: 'Jordan Ellis',
+    sampleHandle: 'jordanellis',
+    sampleBio: 'Sharing what I am working on, favorite links, and places around the web.',
+    sampleAvatar: AVATAR_CREATOR,
     preview: [
       { id: 'p1', size: '2x1', color: '#E2E8F0', kind: 'photo', label: 'Photo' },
       { id: 'p2', size: '1x1', color: '#F0F7FF', kind: 'link', label: 'X' },
@@ -773,11 +898,17 @@ export const BENTO_TEMPLATES: BentoTemplate[] = [
   },
   {
     id: 'other-social-notes',
+    slug: 'social-notes',
     profession: 'other',
+    category: 'Featured',
     name: 'Social & Notes Grid',
     description: 'Simple personal link card with room for notes, playlists, and socials.',
     defaultDisplayName: 'Robin Taylor',
     defaultBio: 'Curating favorite links, playlists, and ideas in one calm corner.',
+    sampleName: 'Robin Taylor',
+    sampleHandle: 'robintaylor',
+    sampleBio: 'Curating favorite links, playlists, and ideas in one calm corner.',
+    sampleAvatar: AVATAR_FOUNDER,
     preview: [
       { id: 'p1', size: '2x1', color: '#FEFCE8', kind: 'note', label: 'About' },
       { id: 'p2', size: '2x1', color: '#F0FDF4', kind: 'link', label: 'Spotify' },
@@ -813,4 +944,40 @@ export function getTemplatesForProfession(profession: ProfessionOptionId): Bento
 
 export function getTemplateById(id: string): BentoTemplate | undefined {
   return BENTO_TEMPLATES.find((template) => template.id === id);
+}
+
+function buildTemplateShowcase(template: BentoTemplate): TemplateShowcase {
+  const built = template.build(template.sampleHandle, {
+    displayName: template.sampleName,
+    bio: template.sampleBio,
+  });
+  return {
+    id: template.id,
+    slug: template.slug,
+    profession: template.profession,
+    category: template.category,
+    name: template.name,
+    description: template.description,
+    sampleName: template.sampleName,
+    sampleHandle: template.sampleHandle,
+    sampleBio: template.sampleBio,
+    sampleAvatar: template.sampleAvatar,
+    tiles: built.tiles,
+  };
+}
+
+export function getAllTemplateShowcases(): TemplateShowcase[] {
+  return BENTO_TEMPLATES.map(buildTemplateShowcase);
+}
+
+export function getTemplateShowcaseBySlug(slug: string): TemplateShowcase | undefined {
+  const normalized = slug.trim().toLowerCase();
+  if (!normalized) {
+    return undefined;
+  }
+  const found = BENTO_TEMPLATES.find(
+    (template) =>
+      template.slug.toLowerCase() === normalized || template.id.toLowerCase() === normalized
+  );
+  return found ? buildTemplateShowcase(found) : undefined;
 }
