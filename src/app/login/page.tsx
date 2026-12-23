@@ -1,13 +1,16 @@
+import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { AuthRouteClient } from '@/components/AuthRouteClient';
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ handle?: string; next?: string }>;
-}) {
-  const params = await searchParams;
-  const prefillHandle = (params.handle || '').trim().toLowerCase();
-  const rawNext = (params.next || '').trim();
-  const nextUrl = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '';
-  return <AuthRouteClient prefillHandle={prefillHandle} nextUrl={nextUrl} />;
+export const metadata: Metadata = {
+  title: 'Sign in',
+  description: 'Sign in to Kurotiles to claim your handle and build your visual grid.',
+};
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen w-full bg-[#FAFAFB]" />}>
+      <AuthRouteClient />
+    </Suspense>
+  );
 }

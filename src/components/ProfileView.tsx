@@ -46,11 +46,6 @@ interface ProfileViewProps {
   currentUser: AuthUser | null;
   canEdit: boolean;
   onDocumentChange: (doc: ProfileDocument) => void;
-  onGoHome: () => void;
-  onOpenDemo: () => void;
-  onOpenLogin: () => void;
-  onOpenClaim: () => void;
-  onOpenMyPage: (handle: string) => void;
   onSignOut: () => Promise<void>;
 }
 
@@ -83,11 +78,6 @@ export function ProfileView({
   currentUser,
   canEdit,
   onDocumentChange,
-  onGoHome,
-  onOpenDemo,
-  onOpenLogin,
-  onOpenClaim,
-  onOpenMyPage,
   onSignOut,
 }: ProfileViewProps) {
   const [doc, setDoc] = useState<ProfileDocument>(initialDocument);
@@ -564,15 +554,14 @@ export function ProfileView({
       <Toast toast={toast} />
 
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 pt-5 flex items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={onGoHome}
+        <Link
+          href="/"
           aria-label="Kurotiles home"
-          className="inline-flex items-center gap-2 text-[14px] font-bold tracking-[-0.02em] text-zinc-900 hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 text-[14px] font-bold tracking-[-0.02em] text-zinc-900 hover:opacity-80 transition-opacity whitespace-nowrap shrink-0"
         >
           <KurotilesLogo size="sm" />
           <span>Kurotiles</span>
-        </button>
+        </Link>
 
         <div className="flex items-center gap-3 sm:gap-5 text-[12.5px] sm:text-[13px] font-medium text-zinc-500">
           <Link
@@ -588,33 +577,30 @@ export function ProfileView({
             Showcase
           </Link>
           {!isDemo ? (
-            <button
-              type="button"
-              onClick={onOpenDemo}
-              className="hover:text-zinc-900 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            <Link
+              href={`/${DEMO_HANDLE}`}
+              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
             >
               Demo
-            </button>
+            </Link>
           ) : null}
 
           {currentUser?.handle && doc.profile.handle !== currentUser.handle ? (
-            <button
-              type="button"
-              onClick={() => onOpenMyPage(currentUser.handle as string)}
-              className="hover:text-zinc-900 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            <Link
+              href={`/${encodeURIComponent(currentUser.handle)}`}
+              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
             >
               My Page
-            </button>
+            </Link>
           ) : null}
 
           {currentUser && !currentUser.handle ? (
-            <button
-              type="button"
-              onClick={onOpenClaim}
-              className="hover:text-zinc-900 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            <Link
+              href="/onboarding"
+              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
             >
               Claim Link
-            </button>
+            </Link>
           ) : null}
 
           {currentUser ? (
@@ -626,13 +612,12 @@ export function ProfileView({
               Log out
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={onOpenLogin}
-              className="hover:text-zinc-900 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            <Link
+              href="/login"
+              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
             >
               Log in
-            </button>
+            </Link>
           )}
         </div>
       </div>

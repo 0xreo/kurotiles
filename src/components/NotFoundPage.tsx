@@ -1,16 +1,16 @@
 'use client';
 
+import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { DEMO_HANDLE } from '@/services/profileService';
 import { KurotilesLogo } from './KurotilesLogo';
 
 interface NotFoundPageProps {
   username: string;
   onClaim: (username: string) => void;
-  onBackHome: () => void;
-  onOpenDemo: () => void;
 }
 
-export function NotFoundPage({ username, onClaim, onBackHome, onOpenDemo }: NotFoundPageProps) {
+export function NotFoundPage({ username, onClaim }: NotFoundPageProps) {
   return (
     <div className="min-h-screen w-full bg-white flex items-center justify-center px-6 py-16">
       <motion.div
@@ -39,21 +39,13 @@ export function NotFoundPage({ username, onClaim, onBackHome, onOpenDemo }: NotF
         </button>
 
         <div className="mt-5 flex items-center gap-3 text-[13px] font-medium text-zinc-500">
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="hover:text-zinc-900 transition-colors cursor-pointer"
-          >
+          <Link href="/" className="hover:text-zinc-900 transition-colors">
             Back to home
-          </button>
+          </Link>
           <span aria-hidden="true" className="text-zinc-300">·</span>
-          <button
-            type="button"
-            onClick={onOpenDemo}
-            className="hover:text-zinc-900 transition-colors cursor-pointer"
-          >
+          <Link href={`/${DEMO_HANDLE}`} className="hover:text-zinc-900 transition-colors">
             View Demo
-          </button>
+          </Link>
         </div>
       </motion.div>
     </div>

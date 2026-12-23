@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AppSessionProvider } from '@/components/AppSessionProvider';
+import { NavigationProgress } from '@/components/NavigationProgress';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="bg-white text-zinc-900 antialiased selection:bg-zinc-900 selection:text-white">
+        <NavigationProgress />
         <AppSessionProvider>{children}</AppSessionProvider>
       </body>
     </html>

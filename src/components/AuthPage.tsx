@@ -1,25 +1,29 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
+import { DEMO_HANDLE } from '@/services/profileService';
 import { AuthProvider } from '../types/kurotiles';
 import { BrandIcon } from './BrandIcon';
 import { KurotilesLogo } from './KurotilesLogo';
 
 interface AuthPageProps {
   onSignIn: (provider: AuthProvider) => Promise<void>;
-  onBackHome: () => void;
-  onOpenDemo: () => void;
 }
 
-export function AuthPage({ onSignIn, onBackHome, onOpenDemo }: AuthPageProps) {
+export function AuthPage({ onSignIn }: AuthPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<AuthProvider | null>(null);
 
   async function handleProviderSignIn(provider: AuthProvider) {
+    if (submitting !== null) {
+      return;
+    }
     setError(null);
     setSubmitting(provider);
+    window.dispatchEvent(new Event('kurotiles:nav-start'));
     try {
       await onSignIn(provider);
     } catch (err) {
@@ -30,14 +34,13 @@ export function AuthPage({ onSignIn, onBackHome, onOpenDemo }: AuthPageProps) {
 
   return (
     <div className="min-h-screen w-full bg-[#FAFAFB] flex flex-col items-center justify-center px-5 py-10 relative">
-      <button
-        type="button"
-        onClick={onBackHome}
-        className="absolute top-6 left-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer"
+      <Link
+        href="/"
+        className="absolute top-6 left-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-zinc-500 hover:text-zinc-900 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Back</span>
-      </button>
+      </Link>
 
       <motion.div
         initial={{ opacity: 0, y: 16 }}
@@ -60,37 +63,55 @@ export function AuthPage({ onSignIn, onBackHome, onOpenDemo }: AuthPageProps) {
             type="button"
             disabled={submitting !== null}
             onClick={() => void handleProviderSignIn('google')}
-            className="w-full py-3 px-4 rounded-[14px] bg-white border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 text-[14px] font-semibold text-zinc-900 flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full py-3 px-4 rounded-[14px] bg-white border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 text-[14px] font-semibold text-zinc-900 flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
           >
-            <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83Z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.88-3c-1.07.72-2.44 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.26v3.11A12 12 0 0 0 12 24Z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.27 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.6H1.26A12 12 0 0 0 0 12c0 1.94.46 3.77 1.26 5.4l4.01-3.11Z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.96 1.19 15.24 0 12 0A12 12 0 0 0 1.26 6.6l4.01 3.11C6.22 6.86 8.87 4.75 12 4.75Z"
-              />
-            </svg>
-            <span>{submitting === 'google' ? 'Signing in...' : 'Continue with Google'}</span>
+            {submitting === 'google' ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Redirecting...</span>
+              </>
+            ) : (
+              <>
+                <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.88-3c-1.07.72-2.44 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.26v3.11A12 12 0 0 0 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.27 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.6H1.26A12 12 0 0 0 0 12c0 1.94.46 3.77 1.26 5.4l4.01-3.11Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.96 1.19 15.24 0 12 0A12 12 0 0 0 1.26 6.6l4.01 3.11C6.22 6.86 8.87 4.75 12 4.75Z"
+                  />
+                </svg>
+                <span>Continue with Google</span>
+              </>
+            )}
           </button>
 
           <button
             type="button"
             disabled={submitting !== null}
             onClick={() => void handleProviderSignIn('github')}
-            className="w-full py-3 px-4 rounded-[14px] bg-zinc-900 hover:bg-zinc-800 text-white text-[14px] font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full py-3 px-4 rounded-[14px] bg-zinc-900 hover:bg-zinc-800 text-white text-[14px] font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
           >
-            <BrandIcon platform="github" className="w-4 h-4" />
-            <span>{submitting === 'github' ? 'Signing in...' : 'Continue with GitHub'}</span>
+            {submitting === 'github' ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Redirecting...</span>
+              </>
+            ) : (
+              <>
+                <BrandIcon platform="github" className="w-4 h-4 shrink-0" />
+                <span>Continue with GitHub</span>
+              </>
+            )}
           </button>
         </div>
 
@@ -102,13 +123,12 @@ export function AuthPage({ onSignIn, onBackHome, onOpenDemo }: AuthPageProps) {
 
         <p className="mt-6 text-center text-[12px] text-zinc-400">
           Just exploring?{' '}
-          <button
-            type="button"
-            onClick={onOpenDemo}
-            className="text-zinc-600 font-medium hover:text-zinc-900 underline underline-offset-2 cursor-pointer"
+          <Link
+            href={`/${DEMO_HANDLE}`}
+            className="text-zinc-600 font-medium hover:text-zinc-900 underline underline-offset-2"
           >
             View the demo page
-          </button>
+          </Link>
         </p>
       </motion.div>
     </div>

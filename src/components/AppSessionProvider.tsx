@@ -105,6 +105,7 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
   );
 
   const handleSignOut = useCallback(async () => {
+    window.dispatchEvent(new Event('kurotiles:nav-start'));
     await authClient.signOut();
     clearPendingHandle();
     setPendingHandle('');
@@ -117,6 +118,7 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
       if (!currentUser) {
         savePendingHandle(handle);
         setPendingHandle(handle);
+        window.dispatchEvent(new Event('kurotiles:nav-start'));
         router.push(`/login${handle ? `?handle=${encodeURIComponent(handle)}` : ''}`);
         return;
       }
@@ -124,6 +126,7 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
       setClaimedHandle(created.profile.handle);
       clearPendingHandle();
       setPendingHandle('');
+      window.dispatchEvent(new Event('kurotiles:nav-start'));
       router.push(`/${created.profile.handle}`);
     },
     [currentUser, router]
@@ -133,16 +136,22 @@ export function AppSessionProvider({ children }: { children: React.ReactNode }) 
     (handle: string) => {
       savePendingHandle(handle);
       setPendingHandle(handle);
+      window.dispatchEvent(new Event('kurotiles:nav-start'));
       const query = handle ? `?handle=${encodeURIComponent(handle)}` : '';
+      if (currentUser) {
+        router.push(`/onboarding${query}`);
+        return;
+      }
       router.push(`/login${query}`);
     },
-    [router]
+    [currentUser, router]
   );
 
   const handleClaimFromNotFound = useCallback(
     (username: string) => {
       savePendingHandle(username);
       setPendingHandle(username);
+      window.dispatchEvent(new Event('kurotiles:nav-start'));
       const query = `?handle=${encodeURIComponent(username)}`;
       if (!currentUser) {
         router.push(`/login${query}`);

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { ProfileDocument } from '@/types/kurotiles';
 import { DEMO_HANDLE, getProfileByUsername } from '@/services/profileService';
 import { useAppSession } from './AppSessionProvider';
@@ -19,7 +18,6 @@ export function ProfileRouteClient({
   initialProfile,
   isDemo,
 }: ProfileRouteClientProps) {
-  const router = useRouter();
   const { currentUser, handleClaimFromNotFound, handleSignOut } = useAppSession();
   const [activeProfile, setActiveProfile] = useState<ProfileDocument | null>(initialProfile);
   const [demoLoading, setDemoLoading] = useState(isDemo);
@@ -58,8 +56,6 @@ export function ProfileRouteClient({
       <NotFoundPage
         username={normalizedUsername}
         onClaim={handleClaimFromNotFound}
-        onBackHome={() => router.push('/')}
-        onOpenDemo={() => router.push(`/${DEMO_HANDLE}`)}
       />
     );
   }
@@ -72,11 +68,6 @@ export function ProfileRouteClient({
         isDemo || Boolean(currentUser && activeProfile.profile.ownerId === currentUser.id)
       }
       onDocumentChange={setActiveProfile}
-      onGoHome={() => router.push('/')}
-      onOpenDemo={() => router.push(`/${DEMO_HANDLE}`)}
-      onOpenLogin={() => router.push('/login')}
-      onOpenClaim={() => router.push('/onboarding')}
-      onOpenMyPage={(handle) => router.push(`/${handle}`)}
       onSignOut={handleSignOut}
     />
   );

@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Lock, Mail } from 'lucide-react';
+import { DEMO_HANDLE } from '@/services/profileService';
 import { PlatformId } from '../types/kurotiles';
 import { PLATFORM_REGISTRY } from '../lib/platforms';
 import { BrandIcon } from './BrandIcon';
@@ -238,11 +240,7 @@ const SHOWCASE_PROFILES: ShowcaseProfile[] = [
   },
 ];
 
-interface ShowcaseSectionProps {
-  onOpenDemo: () => void;
-}
-
-export function ShowcaseSection({ onOpenDemo }: ShowcaseSectionProps) {
+export function ShowcaseSection() {
   const [activeId, setActiveId] = useState<ProfessionId>('photographer');
   const activeProfile = SHOWCASE_PROFILES.find((item) => item.id === activeId) || SHOWCASE_PROFILES[0];
   const socialMeta = PLATFORM_REGISTRY[activeProfile.socialPlatform];
@@ -313,14 +311,13 @@ export function ShowcaseSection({ onOpenDemo }: ShowcaseSectionProps) {
 
             <div className="w-[74px] flex justify-end shrink-0">
               {activeProfile.isLiveDemo ? (
-                <button
-                  type="button"
-                  onClick={onOpenDemo}
-                  className="text-[12px] font-semibold text-[#6C7CFF] hover:text-[#5B6CF0] inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
+                <Link
+                  href={`/${DEMO_HANDLE}`}
+                  className="text-[12px] font-semibold text-[#6C7CFF] hover:text-[#5B6CF0] inline-flex items-center gap-0.5 whitespace-nowrap"
                 >
                   <span>Open</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
+                </Link>
               ) : null}
             </div>
           </div>

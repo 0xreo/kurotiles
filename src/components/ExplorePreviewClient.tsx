@@ -34,6 +34,7 @@ export function ExplorePreviewClient({ showcase }: ExplorePreviewClientProps) {
 
   function handleUseTemplate() {
     const onboardingTarget = `/onboarding?template=${encodeURIComponent(showcase.slug)}`;
+    window.dispatchEvent(new Event('kurotiles:nav-start'));
     if (currentUser) {
       router.push(onboardingTarget);
       return;

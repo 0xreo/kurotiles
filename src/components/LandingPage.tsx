@@ -8,6 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { ArrowUpRight, Coffee, Image as ImageIcon, Layers, Monitor, Smartphone } from 'lucide-react';
+import { DEMO_HANDLE } from '@/services/profileService';
 import { AuthUser, PlatformId } from '../types/kurotiles';
 import { PLATFORM_REGISTRY } from '../lib/platforms';
 import { BrandIcon } from './BrandIcon';
@@ -18,9 +19,6 @@ import { ShowcaseSection } from './ShowcaseSection';
 interface LandingPageProps {
   currentUser: AuthUser | null;
   onClaimWithHandle: (handle: string) => void;
-  onOpenLogin: () => void;
-  onOpenDemo: () => void;
-  onOpenMyPage: (handle: string) => void;
 }
 
 const DESK_IMAGE = '/assets/images/photo_desk_setup_1797776548291.jpg';
@@ -205,9 +203,6 @@ function TiltCard({ children, className, variant = 'light' }: TiltCardProps) {
 export function LandingPage({
   currentUser,
   onClaimWithHandle,
-  onOpenLogin,
-  onOpenDemo,
-  onOpenMyPage,
 }: LandingPageProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
@@ -567,13 +562,12 @@ export function LandingPage({
             <div className="flex items-center gap-3 text-[13px] font-medium text-zinc-500">
               {hasClaimedHandle && currentUser?.handle ? (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => onOpenMyPage(currentUser.handle as string)}
-                    className="hover:text-zinc-900 transition-colors cursor-pointer whitespace-nowrap"
+                  <Link
+                    href={`/${encodeURIComponent(currentUser.handle)}`}
+                    className="hover:text-zinc-900 transition-colors whitespace-nowrap"
                   >
                     Open my page
-                  </button>
+                  </Link>
                   <span aria-hidden="true" className="text-zinc-300">·</span>
                   <Link
                     href="/templates"
@@ -589,23 +583,21 @@ export function LandingPage({
                     Showcase
                   </Link>
                   <span aria-hidden="true" className="text-zinc-300">·</span>
-                  <button
-                    type="button"
-                    onClick={onOpenDemo}
-                    className="hover:text-zinc-900 transition-colors cursor-pointer whitespace-nowrap"
+                  <Link
+                    href={`/${DEMO_HANDLE}`}
+                    className="hover:text-zinc-900 transition-colors whitespace-nowrap"
                   >
                     View Demo
-                  </button>
+                  </Link>
                 </>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    onClick={onOpenLogin}
-                    className="hover:text-zinc-900 transition-colors cursor-pointer whitespace-nowrap"
+                  <Link
+                    href="/login"
+                    className="hover:text-zinc-900 transition-colors whitespace-nowrap"
                   >
                     Log in
-                  </button>
+                  </Link>
                   <span aria-hidden="true" className="text-zinc-300">·</span>
                   <Link
                     href="/templates"
@@ -621,13 +613,12 @@ export function LandingPage({
                     Showcase
                   </Link>
                   <span aria-hidden="true" className="text-zinc-300">·</span>
-                  <button
-                    type="button"
-                    onClick={onOpenDemo}
-                    className="hover:text-zinc-900 transition-colors cursor-pointer whitespace-nowrap"
+                  <Link
+                    href={`/${DEMO_HANDLE}`}
+                    className="hover:text-zinc-900 transition-colors whitespace-nowrap"
                   >
                     View Demo
-                  </button>
+                  </Link>
                 </>
               )}
             </div>
@@ -650,7 +641,7 @@ export function LandingPage({
         </main>
       </section>
 
-      <ShowcaseSection onOpenDemo={onOpenDemo} />
+      <ShowcaseSection />
 
       <section
         id="how-it-works"
@@ -825,19 +816,18 @@ export function LandingPage({
                     Zero clutter, strict URL safety checks, and a clean repository layer ready for Postgres and object storage whenever you self-host.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={onOpenDemo}
+                <Link
+                  href={`/${DEMO_HANDLE}`}
                   data-pop
                   style={{
                     transition:
                       'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease',
                   }}
-                  className="relative z-10 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0F0F11] hover:bg-zinc-800 text-white text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-end"
+                  className="relative z-10 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0F0F11] hover:bg-zinc-800 text-white text-[13px] font-semibold whitespace-nowrap shrink-0 self-start sm:self-end"
                 >
                   <span>Try live demo</span>
                   <ArrowUpRight className="w-4 h-4" />
-                </button>
+                </Link>
               </TiltCard>
             </div>
           </div>
@@ -916,27 +906,24 @@ export function LandingPage({
               >
                 Showcase
               </Link>
-              <button
-                type="button"
-                onClick={onOpenDemo}
-                className="text-left text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer"
+              <Link
+                href={`/${DEMO_HANDLE}`}
+                className="text-left text-zinc-500 hover:text-zinc-900 transition-colors"
               >
                 Live demo
-              </button>
-              <button
-                type="button"
-                onClick={() => onClaimWithHandle('')}
-                className="text-left text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer"
+              </Link>
+              <Link
+                href={currentUser ? '/onboarding' : '/login'}
+                className="text-left text-zinc-500 hover:text-zinc-900 transition-colors"
               >
                 Claim a handle
-              </button>
-              <button
-                type="button"
-                onClick={onOpenLogin}
-                className="text-left text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer"
+              </Link>
+              <Link
+                href="/login"
+                className="text-left text-zinc-500 hover:text-zinc-900 transition-colors"
               >
                 Log in
-              </button>
+              </Link>
             </div>
 
             <div className="flex flex-col gap-2.5">

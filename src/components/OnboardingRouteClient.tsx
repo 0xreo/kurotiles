@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { DEMO_HANDLE } from '@/services/profileService';
 import { useAppSession } from './AppSessionProvider';
 import { AuthPage } from './AuthPage';
 import { OnboardingWizard } from './OnboardingWizard';
@@ -41,11 +40,7 @@ export function OnboardingRouteClient({
 
   if (!currentUser) {
     return (
-      <AuthPage
-        onSignIn={(provider) => handleSignIn(provider, prefillHandle)}
-        onBackHome={() => router.push('/')}
-        onOpenDemo={() => router.push(`/${DEMO_HANDLE}`)}
-      />
+      <AuthPage onSignIn={(provider) => handleSignIn(provider, prefillHandle)} />
     );
   }
 
@@ -56,7 +51,10 @@ export function OnboardingRouteClient({
       prefillTemplate={prefillTemplate}
       onComplete={handleCompleteOnboarding}
       onSignOut={handleSignOut}
-      onBackHome={() => router.push('/')}
+      onBackHome={() => {
+        window.dispatchEvent(new Event('kurotiles:nav-start'));
+        router.push('/');
+      }}
     />
   );
 }
