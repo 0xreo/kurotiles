@@ -378,7 +378,7 @@ export function LandingPage({
   }
 
   return (
-    <div ref={rootRef} className="min-h-screen w-full bg-white text-[#0F0F11]">
+    <div ref={rootRef} className="min-h-screen w-full overflow-x-clip bg-white text-[#0F0F11]">
       <section
         data-hero-section
         className="min-h-[92vh] w-full bg-white relative overflow-hidden flex items-center justify-center"
@@ -559,7 +559,7 @@ export function LandingPage({
           >
             <InlineClaimForm onClaim={onClaimWithHandle} ariaLabel="Claim your hero username" />
 
-            <div className="flex items-center gap-3 text-[13px] font-medium text-zinc-500">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:gap-x-3 px-4 max-w-full text-[13px] font-medium text-zinc-500">
               {hasClaimedHandle && currentUser?.handle ? (
                 <>
                   <Link
@@ -568,21 +568,21 @@ export function LandingPage({
                   >
                     Open my page
                   </Link>
-                  <span aria-hidden="true" className="text-zinc-300">·</span>
+                  <span aria-hidden="true" className="hidden sm:inline text-zinc-300">·</span>
                   <Link
                     href="/templates"
                     className="hover:text-zinc-900 transition-colors whitespace-nowrap"
                   >
                     Templates
                   </Link>
-                  <span aria-hidden="true" className="text-zinc-300">·</span>
+                  <span aria-hidden="true" className="hidden sm:inline text-zinc-300">·</span>
                   <Link
                     href="/showcase"
                     className="hover:text-zinc-900 transition-colors whitespace-nowrap"
                   >
                     Showcase
                   </Link>
-                  <span aria-hidden="true" className="text-zinc-300">·</span>
+                  <span aria-hidden="true" className="hidden sm:inline text-zinc-300">·</span>
                   <Link
                     href={`/${DEMO_HANDLE}`}
                     className="hover:text-zinc-900 transition-colors whitespace-nowrap"
@@ -598,21 +598,21 @@ export function LandingPage({
                   >
                     Log in
                   </Link>
-                  <span aria-hidden="true" className="text-zinc-300">·</span>
+                  <span aria-hidden="true" className="hidden sm:inline text-zinc-300">·</span>
                   <Link
                     href="/templates"
                     className="hover:text-zinc-900 transition-colors whitespace-nowrap"
                   >
                     Templates
                   </Link>
-                  <span aria-hidden="true" className="text-zinc-300">·</span>
+                  <span aria-hidden="true" className="hidden sm:inline text-zinc-300">·</span>
                   <Link
                     href="/showcase"
                     className="hover:text-zinc-900 transition-colors whitespace-nowrap"
                   >
                     Showcase
                   </Link>
-                  <span aria-hidden="true" className="text-zinc-300">·</span>
+                  <span aria-hidden="true" className="hidden sm:inline text-zinc-300">·</span>
                   <Link
                     href={`/${DEMO_HANDLE}`}
                     className="hover:text-zinc-900 transition-colors whitespace-nowrap"

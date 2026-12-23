@@ -6,11 +6,10 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Monitor, Smartphone } from 'lucide-react';
 import { useIsMobileViewport } from '@/hooks/useIsMobileViewport';
 import { TemplateShowcase } from '@/lib/templates';
-import { DEMO_HANDLE } from '@/services/profileService';
 import { Profile, ViewportMode } from '@/types/kurotiles';
 import { useAppSession } from './AppSessionProvider';
-import { KurotilesLogo } from './KurotilesLogo';
 import { ProfileSidebar } from './ProfileSidebar';
+import { SiteHeader } from './SiteHeader';
 import { TileGrid } from './TileGrid';
 
 interface ExplorePreviewClientProps {
@@ -48,59 +47,7 @@ export function ExplorePreviewClient({ showcase }: ExplorePreviewClientProps) {
         !isMobileViewport && effectiveViewport === 'mobile' ? 'bg-zinc-50/70' : 'bg-white'
       } transition-colors duration-200`}
     >
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 pt-5 flex items-center justify-between gap-4">
-        <Link
-          href="/"
-          aria-label="Kurotiles home"
-          className="inline-flex items-center gap-2 text-[14px] font-bold tracking-[-0.02em] text-zinc-900 hover:opacity-80 transition-opacity whitespace-nowrap shrink-0"
-        >
-          <KurotilesLogo size="sm" />
-          <span>Kurotiles</span>
-        </Link>
-
-        <div className="flex items-center gap-4 text-[13px] font-medium text-zinc-500">
-          <Link
-            href="/templates"
-            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-          >
-            Templates
-          </Link>
-          <Link
-            href="/showcase"
-            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-          >
-            Showcase
-          </Link>
-          <Link
-            href={`/${DEMO_HANDLE}`}
-            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-          >
-            Demo
-          </Link>
-          {currentUser?.handle ? (
-            <Link
-              href={`/${currentUser.handle}`}
-              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              My Page
-            </Link>
-          ) : currentUser ? (
-            <Link
-              href="/onboarding"
-              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              Claim Link
-            </Link>
-          ) : (
-            <Link
-              href="/login"
-              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              Log in
-            </Link>
-          )}
-        </div>
-      </div>
+      <SiteHeader />
 
       <main
         className={

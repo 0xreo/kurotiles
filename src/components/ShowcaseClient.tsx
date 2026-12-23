@@ -12,11 +12,10 @@ import {
   Palette,
   PenLine,
 } from 'lucide-react';
-import { DEMO_HANDLE } from '@/services/profileService';
 import { ShowcaseCategory, Tile } from '@/types/kurotiles';
 import { useAppSession } from './AppSessionProvider';
 import { ShareCardPreview } from './ExploreShareCard';
-import { KurotilesLogo } from './KurotilesLogo';
+import { SiteHeader } from './SiteHeader';
 
 export interface ShowcaseProfileItem {
   username: string;
@@ -98,58 +97,7 @@ export function ShowcaseClient({ profiles }: ShowcaseClientProps) {
 
   return (
     <div className="min-h-screen w-full bg-[#FAFAFB] text-[#0F0F11]">
-      <header className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 pt-5 flex items-center justify-between gap-4">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-[14px] font-bold tracking-[-0.02em] text-zinc-900 hover:opacity-80 transition-opacity whitespace-nowrap shrink-0"
-        >
-          <KurotilesLogo size="sm" />
-          <span>Kurotiles</span>
-        </Link>
-
-        <nav className="flex items-center gap-4 sm:gap-5 text-[13px] font-medium text-zinc-500">
-          <Link
-            href="/templates"
-            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-          >
-            Templates
-          </Link>
-          <Link
-            href="/showcase"
-            className="text-zinc-950 font-semibold whitespace-nowrap shrink-0"
-          >
-            Showcase
-          </Link>
-          <Link
-            href={`/${DEMO_HANDLE}`}
-            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-          >
-            Demo
-          </Link>
-          {currentUser?.handle ? (
-            <Link
-              href={`/${currentUser.handle}`}
-              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              My Page
-            </Link>
-          ) : currentUser ? (
-            <Link
-              href="/onboarding"
-              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              Claim Link
-            </Link>
-          ) : (
-            <Link
-              href="/login"
-              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              Log in
-            </Link>
-          )}
-        </nav>
-      </header>
+      <SiteHeader activeRoute="showcase" />
 
       <main className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-10 pt-14 sm:pt-16 pb-24">
         <div className="max-w-[680px]">

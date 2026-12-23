@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AuthUser,
@@ -38,7 +37,7 @@ import { DockSaveStatus, FloatingDock } from './FloatingDock';
 import { SelectedTileBar } from './SelectedTileBar';
 import { TileEditorModal } from './TileEditorModal';
 import { ShareModal, ShareModalTab } from './ShareModal';
-import { KurotilesLogo } from './KurotilesLogo';
+import { SiteHeader } from './SiteHeader';
 import { Toast, ToastState } from './Toast';
 
 interface ProfileViewProps {
@@ -553,74 +552,11 @@ export function ProfileView({
     >
       <Toast toast={toast} />
 
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 pt-5 flex items-center justify-between gap-4">
-        <Link
-          href="/"
-          aria-label="Kurotiles home"
-          className="inline-flex items-center gap-2 text-[14px] font-bold tracking-[-0.02em] text-zinc-900 hover:opacity-80 transition-opacity whitespace-nowrap shrink-0"
-        >
-          <KurotilesLogo size="sm" />
-          <span>Kurotiles</span>
-        </Link>
-
-        <div className="flex items-center gap-3 sm:gap-5 text-[12.5px] sm:text-[13px] font-medium text-zinc-500">
-          <Link
-            href="/templates"
-            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-          >
-            Templates
-          </Link>
-          <Link
-            href="/showcase"
-            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-          >
-            Showcase
-          </Link>
-          {!isDemo ? (
-            <Link
-              href={`/${DEMO_HANDLE}`}
-              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              Demo
-            </Link>
-          ) : null}
-
-          {currentUser?.handle && doc.profile.handle !== currentUser.handle ? (
-            <Link
-              href={`/${encodeURIComponent(currentUser.handle)}`}
-              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              My Page
-            </Link>
-          ) : null}
-
-          {currentUser && !currentUser.handle ? (
-            <Link
-              href="/onboarding"
-              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              Claim Link
-            </Link>
-          ) : null}
-
-          {currentUser ? (
-            <button
-              type="button"
-              onClick={() => void onSignOut()}
-              className="hover:text-zinc-900 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              Log out
-            </button>
-          ) : (
-            <Link
-              href="/login"
-              className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              Log in
-            </Link>
-          )}
-        </div>
-      </div>
+      <SiteHeader
+        hideDemo={isDemo}
+        currentHandle={doc.profile.handle}
+        showDesktopSignOut
+      />
 
       <main
         onClick={() => {
