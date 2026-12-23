@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Lock, Mail } from 'lucide-react';
@@ -240,14 +240,59 @@ const SHOWCASE_PROFILES: ShowcaseProfile[] = [
   },
 ];
 
+const AUTO_CYCLE_MS = 2800;
+
 export function ShowcaseSection() {
   const [activeId, setActiveId] = useState<ProfessionId>('photographer');
+  const [isCardHovered, setIsCardHovered] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
+
   const activeProfile = SHOWCASE_PROFILES.find((item) => item.id === activeId) || SHOWCASE_PROFILES[0];
   const socialMeta = PLATFORM_REGISTRY[activeProfile.socialPlatform];
   const bannerMeta = PLATFORM_REGISTRY[activeProfile.bannerPlatform];
 
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting);
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!isInView || isCardHovered) {
+      return;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') {
+        return;
+      }
+      setActiveId((prev) => {
+        const index = SHOWCASE_PROFILES.findIndex((item) => item.id === prev);
+        const nextIndex = (index + 1) % SHOWCASE_PROFILES.length;
+        return SHOWCASE_PROFILES[nextIndex].id;
+      });
+    }, AUTO_CYCLE_MS);
+
+    return () => window.clearInterval(timer);
+  }, [isInView, isCardHovered, activeId]);
+
   return (
     <section
+      ref={sectionRef}
       id="showcase"
       aria-labelledby="showcase-heading"
       className="w-full bg-[#FAFAFB] border-t border-black/5 py-20 sm:py-24 px-5 sm:px-8"
@@ -293,6 +338,8 @@ export function ShowcaseSection() {
 
         <div
           data-showcase-frame
+          onMouseEnter={() => setIsCardHovered(true)}
+          onMouseLeave={() => setIsCardHovered(false)}
           className="mt-8 rounded-[28px] bg-white border border-black/8 shadow-[0_24px_70px_rgba(0,0,0,0.07)] overflow-hidden"
         >
           <div className="h-12 px-4 sm:px-5 bg-[#FAFAFB] border-b border-black/6 flex items-center justify-between gap-4">
@@ -322,14 +369,23 @@ export function ShowcaseSection() {
             </div>
           </div>
 
-          <div className="p-6 sm:p-10 lg:p-12 bg-white min-h-[500px]">
-            <AnimatePresence mode="wait">
+          <div className="p-6 sm:p-10 lg:p-12 bg-white min-h-[500px] overflow-hidden">
+            <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeProfile.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, y: -12, scale: 0.992 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  scale: 1,
+                  transition: { duration: 0.34, ease: [0.16, 1, 0.3, 1] },
+                }}
+                exit={{
+                  opacity: 0,
+                  y: 18,
+                  scale: 0.992,
+                  transition: { duration: 0.24, ease: [0.4, 0, 1, 1] },
+                }}
                 className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start"
                 data-testid={`showcase-panel-${activeProfile.id}`}
               >
@@ -337,6 +393,7 @@ export function ShowcaseSection() {
                   <img
                     src={activeProfile.avatarUrl}
                     alt={activeProfile.name}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-20 h-20 sm:w-28 sm:h-28 lg:w-[132px] lg:h-[132px] rounded-full object-cover border border-black/6 shadow-sm shrink-0"
                   />
@@ -359,6 +416,7 @@ export function ShowcaseSection() {
                       <img
                         src={activeProfile.featureImage}
                         alt={activeProfile.featureCaption}
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
@@ -425,6 +483,7 @@ export function ShowcaseSection() {
                             key={`${activeProfile.id}-mosaic-${index}`}
                             src={src}
                             alt={`${activeProfile.name} gallery ${index + 1}`}
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-full aspect-square rounded-[10px] object-cover border border-black/5 bg-white"
                           />
