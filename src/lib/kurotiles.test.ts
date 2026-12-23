@@ -113,18 +113,61 @@ test('removeTile maintains compact sequential orders', () => {
   assert.deepEqual(getSortedTiles(removed, 'mobile').map((t) => t.layouts.mobile.order), [0, 1]);
 });
 
-test('template registry provides 2 to 3 templates for every profession and builds valid tiles', async () => {
-  const { getTemplatesForProfession, PROFESSION_OPTIONS } = await import('./templates');
-  for (const option of PROFESSION_OPTIONS) {
-    const list = getTemplatesForProfession(option.id);
-    assert.ok(list.length >= 2 && list.length <= 3, `Expected 2-3 templates for ${option.id}`);
-    const builtDefault = list[0].build('sampleuser', {}, option.id === 'other' ? 'Architect' : undefined);
-    assert.ok(builtDefault.displayName.length > 0);
-    assert.ok(builtDefault.bio.length > 0);
-    assert.ok(builtDefault.tiles.length >= 4);
+test('template registry builds 6 multi-section overlap-free templates across desktop and mobile', async () => {
+  const { BENTO_TEMPLATES, getAllTemplateShowcases, getTemplateShowcaseBySlug } = await import(
+    './templates'
+  );
+  assert.equal(BENTO_TEMPLATES.length, 6);
+  const showcases = getAllTemplateShowcases();
+  assert.equal(showcases.length, 6);
+
+  for (const showcase of showcases) {
+    assert.ok(showcase.sampleName.length > 0);
+    assert.ok(showcase.sampleBio.length > 0);
+    assert.ok(showcase.sampleAvatar.startsWith('/templates/'));
+    assert.ok(getTemplateShowcaseBySlug(showcase.slug));
+
+    const contentTiles = showcase.tiles.filter((tile) => tile.type !== 'section');
+    assert.ok(
+      contentTiles.length >= 12 && contentTiles.length <= 16,
+      `Expected 12-16 content tiles for ${showcase.slug}, got ${contentTiles.length}`
+    );
+
+    const desktopSections = partitionIntoSections(showcase.tiles, 'desktop', 4);
+    const mobileSections = partitionIntoSections(showcase.tiles, 'mobile', 2);
+    assert.equal(desktopSections.length, 3, `Expected 3 desktop sections for ${showcase.slug}`);
+    assert.equal(mobileSections.length, 3, `Expected 3 mobile sections for ${showcase.slug}`);
+
+    for (const section of desktopSections) {
+      for (let i = 0; i < section.items.length; i += 1) {
+        const item = section.items[i];
+        assert.ok(item.x + item.w <= 4, `Desktop overflow in ${showcase.slug}: ${item.id}`);
+        for (let j = i + 1; j < section.items.length; j += 1) {
+          assert.equal(
+            collides(item, section.items[j]),
+            false,
+            `Desktop overlap in ${showcase.slug}: ${item.id} vs ${section.items[j].id}`
+          );
+        }
+      }
+    }
+
+    for (const section of mobileSections) {
+      for (let i = 0; i < section.items.length; i += 1) {
+        const item = section.items[i];
+        assert.ok(item.x + item.w <= 2, `Mobile overflow in ${showcase.slug}: ${item.id}`);
+        for (let j = i + 1; j < section.items.length; j += 1) {
+          assert.equal(
+            collides(item, section.items[j]),
+            false,
+            `Mobile overlap in ${showcase.slug}: ${item.id} vs ${section.items[j].id}`
+          );
+        }
+      }
+    }
   }
 
-  const devTemplate = getTemplatesForProfession('developer')[0];
+  const devTemplate = BENTO_TEMPLATES[0];
   const customized = devTemplate.build('novadev', {
     displayName: 'Nova Dev',
     bio: 'Building fast tools.',

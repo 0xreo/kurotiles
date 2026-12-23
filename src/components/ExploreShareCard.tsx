@@ -99,21 +99,27 @@ function getSocialSurface(platform: PlatformId | undefined): {
 function getTextNoteClasses(tile: Tile): {
   bg: string;
   text: string;
+  muted: string;
   border: string;
 } {
-  switch (tile.content.noteTone) {
+  const effectiveTone =
+    tile.content.tone === 'dark'
+      ? 'black'
+      : tile.content.tone || tile.content.noteTone || 'white';
+
+  switch (effectiveTone) {
     case 'black':
-      return { bg: '#09090B', text: '#FFFFFF', border: 'rgba(255,255,255,0.12)' };
+      return { bg: '#09090B', text: '#FFFFFF', muted: '#A1A1AA', border: '#27272A' };
     case 'cream':
-      return { bg: '#FDF9E7', text: '#09090B', border: 'rgba(0,0,0,0.06)' };
+      return { bg: '#FDF9E7', text: '#09090B', muted: '#78716C', border: '#EFE6C4' };
     case 'blue':
-      return { bg: '#F0F7FF', text: '#09090B', border: 'rgba(0,0,0,0.06)' };
+      return { bg: '#F0F7FF', text: '#09090B', muted: '#52525B', border: 'rgba(0,0,0,0.06)' };
     case 'pink':
-      return { bg: '#FFF0F5', text: '#09090B', border: 'rgba(0,0,0,0.06)' };
+      return { bg: '#FFF0F5', text: '#09090B', muted: '#52525B', border: 'rgba(0,0,0,0.06)' };
     case 'mint':
-      return { bg: '#F0FDF4', text: '#09090B', border: 'rgba(0,0,0,0.06)' };
+      return { bg: '#F0FDF4', text: '#09090B', muted: '#166534', border: 'rgba(0,0,0,0.06)' };
     default:
-      return { bg: '#FFFFFF', text: '#09090B', border: '#EBEBEF' };
+      return { bg: '#FFFFFF', text: '#09090B', muted: '#71717A', border: '#EBEBEF' };
   }
 }
 
@@ -176,6 +182,41 @@ function renderMiniTile(item: MiniTileRect) {
 
   if (tile.type === 'text') {
     const tone = getTextNoteClasses(tile);
+    if (tile.content.variant === 'quote') {
+      return (
+        <div
+          key={tile.id}
+          style={{
+            ...posStyle,
+            backgroundColor: tone.bg,
+            color: tone.text,
+            borderColor: tone.border,
+          }}
+          className="absolute rounded-[10px] border p-2 overflow-hidden flex flex-col justify-between"
+        >
+          <div className="min-w-0">
+            <svg
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              style={{ color: tone.muted }}
+              className="w-2.5 h-2.5 opacity-70"
+              aria-hidden="true"
+            >
+              <path d="M9.983 3v7.391c0 5.704-3.731 9.57-8.983 10.609l-.995-2.151c2.432-.917 3.995-3.638 3.995-5.849h-4v-10h9.983zm14.017 0v7.391c0 5.704-3.748 9.571-9 10.609l-.996-2.151c2.433-.917 3.996-3.638 3.996-5.849h-3.983v-10h9.983z" />
+            </svg>
+            <p className="mt-1 text-[7.5px] italic font-medium leading-[1.2] line-clamp-2">
+              {tile.content.title}
+            </p>
+          </div>
+          {tile.content.author && (w >= 2 || h >= 2) ? (
+            <p style={{ color: tone.muted }} className="text-[6.5px] font-medium truncate">
+              — {tile.content.author}
+            </p>
+          ) : null}
+        </div>
+      );
+    }
+
     return (
       <div
         key={tile.id}

@@ -28,14 +28,32 @@ interface TileCardProps {
   onInlineTitleChange: (tileId: string, title: string) => void;
 }
 
-const NOTE_TONE_STYLES: Record<NoteTone, { bg: string; text: string; muted: string; isDark: boolean }> = {
-  white: { bg: '#FFFFFF', text: '#0F0F11', muted: '#52525B', isDark: false },
-  blue: { bg: '#F0F7FF', text: '#0F172A', muted: '#475569', isDark: false },
-  pink: { bg: '#FFF0F5', text: '#18181B', muted: '#52525B', isDark: false },
-  mint: { bg: '#F0FDF4', text: '#052E16', muted: '#166534', isDark: false },
-  cream: { bg: '#FEFCE8', text: '#1C1917', muted: '#57534E', isDark: false },
-  black: { bg: '#111113', text: '#FFFFFF', muted: '#A1A1AA', isDark: true },
+const NOTE_TONE_STYLES: Record<NoteTone, { bg: string; text: string; muted: string; border: string; isDark: boolean }> = {
+  white: { bg: '#FFFFFF', text: '#0F0F11', muted: '#52525B', border: '#E4E4E7', isDark: false },
+  blue: { bg: '#F0F7FF', text: '#0F172A', muted: '#475569', border: 'rgba(0,0,0,0.06)', isDark: false },
+  pink: { bg: '#FFF0F5', text: '#18181B', muted: '#52525B', border: 'rgba(0,0,0,0.06)', isDark: false },
+  mint: { bg: '#F0FDF4', text: '#052E16', muted: '#166534', border: 'rgba(0,0,0,0.06)', isDark: false },
+  cream: { bg: '#FDF9E7', text: '#1C1917', muted: '#78716C', border: '#EFE6C4', isDark: false },
+  black: { bg: '#09090B', text: '#FFFFFF', muted: '#A1A1AA', border: '#27272A', isDark: true },
 };
+
+function resolveNoteTone(tile: Tile): NoteTone {
+  if (tile.content.tone === 'dark') {
+    return 'black';
+  }
+  if (tile.content.tone === 'cream' || tile.content.tone === 'white') {
+    return tile.content.tone;
+  }
+  return tile.content.noteTone || 'white';
+}
+
+function QuoteMarkSvg({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M9.983 3v7.391c0 5.704-3.731 9.57-8.983 10.609l-.995-2.151c2.432-.917 3.995-3.638 3.995-5.849h-4v-10h9.983zm14.017 0v7.391c0 5.704-3.748 9.571-9 10.609l-.996-2.151c2.433-.917 3.996-3.638 3.996-5.849h-3.983v-10h9.983z" />
+    </svg>
+  );
+}
 
 const TILE_TRANSITION =
   'transform 220ms cubic-bezier(0.2, 0, 0, 1), width 220ms cubic-bezier(0.2, 0, 0, 1), height 220ms cubic-bezier(0.2, 0, 0, 1)';
@@ -439,9 +457,82 @@ export function TileCard({
   }
 
   if (tile.type === 'text') {
-    const tone = tile.content.noteTone || 'white';
+    const tone = resolveNoteTone(tile);
     const palette = NOTE_TONE_STYLES[tone];
     const isWide = effectiveSize === '2x1' || effectiveSize === '4x1';
+
+    if (tile.content.variant === 'quote') {
+      const quoteSizeClass =
+        effectiveSize === '2x2'
+          ? 'text-[22px] line-clamp-6'
+          : effectiveSize === '1x2'
+            ? 'text-[17px] line-clamp-7'
+            : isWide
+              ? 'text-[17px] line-clamp-3'
+              : 'text-[13.5px] line-clamp-4';
+
+      const quoteBody = (
+        <div
+          style={{ borderColor: palette.border }}
+          className="w-full h-full p-5 flex flex-col justify-between border rounded-[24px]"
+        >
+          <div className="min-w-0">
+            <span style={{ color: palette.muted }} className="inline-flex opacity-70">
+              <QuoteMarkSvg
+                className={effectiveSize === '1x1' ? 'w-5 h-5' : 'w-6 h-6'}
+              />
+            </span>
+            <p
+              style={{ color: palette.text }}
+              className={`mt-2.5 italic font-medium leading-snug tracking-[-0.01em] ${quoteSizeClass}`}
+            >
+              {tile.content.title}
+            </p>
+          </div>
+
+          {tile.content.author || safeHref ? (
+            <div className="flex items-end justify-between gap-2 pt-2">
+              {tile.content.author ? (
+                <p
+                  style={{ color: palette.muted }}
+                  className="text-[12px] font-medium truncate"
+                >
+                  — {tile.content.author}
+                </p>
+              ) : (
+                <span />
+              )}
+              {safeHref ? (
+                <span
+                  className={`w-8 h-8 rounded-full inline-flex items-center justify-center border shrink-0 ${
+                    palette.isDark
+                      ? 'border-white/25 text-white bg-white/5'
+                      : 'border-black/10 text-zinc-700 bg-black/[0.03]'
+                  }`}
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      );
+
+      return (
+        <div
+          style={containerStyle}
+          onPointerDown={handlePointerDown}
+          onClick={handleTileClick}
+          className={`group/tile hover:z-30 focus-within:z-30 ${isEditMode ? 'select-none' : ''}`}
+          data-testid={`tile-${tile.id}`}
+          data-size={effectiveSize}
+        >
+          {wrapInteractiveCard(quoteBody, palette.bg, palette.isDark)}
+          {renderMobileDragHandle()}
+          {renderToolbar()}
+        </div>
+      );
+    }
 
     const body = (
       <div

@@ -72,6 +72,10 @@ export const platformIdSchema = z.enum([
 
 export const noteToneSchema = z.enum(['white', 'blue', 'pink', 'mint', 'cream', 'black']);
 
+export const textVariantSchema = z.enum(['note', 'quote']);
+
+export const quoteToneSchema = z.enum(['white', 'cream', 'dark']);
+
 export const tileLayoutStateSchema = z.object({
   size: tileSizeSchema,
   order: z.number().int().min(0).max(500).optional(),
@@ -98,6 +102,9 @@ export const tileContentSchema = z.object({
   longitude: z.number().min(-180).max(180).optional(),
   zoom: z.number().min(1).max(20).optional(),
   noteTone: noteToneSchema.optional(),
+  variant: textVariantSchema.optional(),
+  author: z.string().max(80).optional(),
+  tone: quoteToneSchema.optional(),
 });
 
 export const tileSchema = z.object({

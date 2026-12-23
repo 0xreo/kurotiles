@@ -99,6 +99,22 @@ async function loadFonts(): Promise<LoadedFont[]> {
   return list;
 }
 
+async function readLocalTemplateBuffer(imageUrl: string): Promise<Buffer | null> {
+  if (!imageUrl.startsWith('/templates/')) {
+    return null;
+  }
+  const templatesDir = path.resolve(process.cwd(), 'public', 'templates');
+  const relativePath = imageUrl.slice('/templates/'.length);
+  if (!relativePath || relativePath.includes('..') || relativePath.includes('\\')) {
+    return null;
+  }
+  const resolved = path.resolve(templatesDir, relativePath);
+  if (!resolved.startsWith(`${templatesDir}${path.sep}`)) {
+    return null;
+  }
+  return readFile(resolved);
+}
+
 async function fetchImageAsPngDataUri(
   imageUrl: string | null | undefined,
   width: number,
@@ -109,11 +125,14 @@ async function fetchImageAsPngDataUri(
   }
 
   try {
-    const buffer = await safeFetchBuffer(imageUrl, {
-      maxBytes: 3 * 1024 * 1024,
-      timeoutMs: 2500,
-      requireHttps: true,
-    });
+    const localBuffer = await readLocalTemplateBuffer(imageUrl);
+    const buffer =
+      localBuffer ??
+      (await safeFetchBuffer(imageUrl, {
+        maxBytes: 3 * 1024 * 1024,
+        timeoutMs: 2500,
+        requireHttps: true,
+      }));
     const scale = Math.max(width, height) > 380 ? 380 / Math.max(width, height) : 1;
     const targetW = Math.max(1, Math.round(width * scale));
     const targetH = Math.max(1, Math.round(height * scale));
@@ -386,20 +405,25 @@ function getTextCardStyle(tile: Tile): {
   subColor: string;
   border: string;
 } {
-  switch (tile.content.noteTone) {
+  const effectiveTone =
+    tile.content.tone === 'dark'
+      ? 'black'
+      : tile.content.tone || tile.content.noteTone || 'white';
+
+  switch (effectiveTone) {
     case 'black':
       return {
         bg: '#09090B',
         titleColor: '#FFFFFF',
         subColor: '#A1A1AA',
-        border: '1px solid rgba(255, 255, 255, 0.12)',
+        border: '1px solid #27272A',
       };
     case 'cream':
       return {
         bg: '#FDF9E7',
         titleColor: '#09090B',
-        subColor: '#52525B',
-        border: '1px solid rgba(0, 0, 0, 0.06)',
+        subColor: '#78716C',
+        border: '1px solid #EFE6C4',
       };
     case 'blue':
       return {
@@ -419,7 +443,7 @@ function getTextCardStyle(tile: Tile): {
       return {
         bg: '#F0FDF4',
         titleColor: '#09090B',
-        subColor: '#52525B',
+        subColor: '#166534',
         border: '1px solid rgba(0, 0, 0, 0.06)',
       };
     default:
@@ -575,6 +599,61 @@ function renderTile(item: PositionedTile, imageDataUri: string | null) {
   if (tile.type === 'text') {
     const tone = getTextCardStyle(tile);
     const title = tile.content.title || 'Note';
+
+    if (tile.content.variant === 'quote') {
+      const quoteSize = w >= 2 ? 19 : 15;
+      const author = tile.content.author || '';
+      return (
+        <div
+          key={tile.id}
+          style={{
+            ...baseStyle,
+            backgroundColor: tone.bg,
+            border: tone.border,
+            padding: '20px',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', flexDirection: 'row' }}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill={tone.subColor}>
+                <path d="M9.983 3v7.391c0 5.704-3.731 9.57-8.983 10.609l-.995-2.151c2.432-.917 3.995-3.638 3.995-5.849h-4v-10h9.983zm14.017 0v7.391c0 5.704-3.748 9.571-9 10.609l-.996-2.151c2.433-.917 3.996-3.638 3.996-5.849h-3.983v-10h9.983z" />
+              </svg>
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                marginTop: '10px',
+                fontSize: `${quoteSize}px`,
+                fontWeight: 500,
+                fontStyle: 'italic',
+                color: tone.titleColor,
+                lineHeight: 1.28,
+              }}
+            >
+              {title.length > 78 ? `${title.slice(0, 75)}...` : title}
+            </div>
+          </div>
+
+          {author ? (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                fontSize: '12px',
+                fontWeight: 500,
+                color: tone.subColor,
+              }}
+            >
+              {`— ${author.length > 28 ? `${author.slice(0, 25)}...` : author}`}
+            </div>
+          ) : null}
+        </div>
+      );
+    }
+
     const subtitle = tile.content.subtitle || '';
     const showSubtitle = Boolean(subtitle) && (w >= 2 || h >= 2);
     const titleSize = w >= 2 ? 22 : 18;

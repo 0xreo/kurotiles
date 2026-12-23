@@ -19,6 +19,10 @@ export type PlatformId =
 
 export type NoteTone = 'white' | 'blue' | 'pink' | 'mint' | 'cream' | 'black';
 
+export type TextVariant = 'note' | 'quote';
+
+export type QuoteTone = 'white' | 'cream' | 'dark';
+
 export interface TileLayoutState {
   size: TileSize;
   order?: number;
@@ -50,6 +54,9 @@ export interface TileContent {
   longitude?: number;
   zoom?: number;
   noteTone?: NoteTone;
+  variant?: TextVariant;
+  author?: string;
+  tone?: QuoteTone;
 }
 
 export interface Tile {

@@ -3,7 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2, MapPin, RefreshCw, Upload, X } from 'lucide-react';
-import { NoteTone, PlatformId, Tile, TileSize, TileType, ViewportMode } from '../types/kurotiles';
+import {
+  NoteTone,
+  PlatformId,
+  QuoteTone,
+  TextVariant,
+  Tile,
+  TileSize,
+  TileType,
+  ViewportMode,
+} from '../types/kurotiles';
 import { CITY_PRESETS, inspectLinkUrl, PLATFORM_REGISTRY, TINT_SWATCHES } from '../lib/platforms';
 import { sanitizeUrl } from '../lib/validation';
 import { createPreviewUrl, revokePreviewUrl } from '../services/profileService';
@@ -38,6 +47,12 @@ const NOTE_TONES: Array<{ value: NoteTone; label: string; bg: string; ring: stri
   { value: 'mint', label: 'Mint', bg: '#F0FDF4', ring: 'border-emerald-200' },
   { value: 'cream', label: 'Butter', bg: '#FEFCE8', ring: 'border-amber-200' },
   { value: 'black', label: 'Solid Black', bg: '#111113', ring: 'border-zinc-900' },
+];
+
+const QUOTE_TONES: Array<{ value: QuoteTone; label: string; bg: string; ring: string }> = [
+  { value: 'white', label: 'White', bg: '#FFFFFF', ring: 'border-zinc-200' },
+  { value: 'cream', label: 'Cream', bg: '#FDF9E7', ring: 'border-amber-200' },
+  { value: 'dark', label: 'Dark', bg: '#09090B', ring: 'border-zinc-900' },
 ];
 
 const MODAL_TITLES: Record<TileType, string> = {
@@ -102,6 +117,9 @@ export function TileEditorModal({
   const [latitude, setLatitude] = useState(22.5726);
   const [longitude, setLongitude] = useState(88.3639);
   const [noteTone, setNoteTone] = useState<NoteTone>('white');
+  const [textVariant, setTextVariant] = useState<TextVariant>('note');
+  const [quoteTone, setQuoteTone] = useState<QuoteTone>('white');
+  const [author, setAuthor] = useState('');
   const [size, setSize] = useState<TileSize>(defaultSizeForType(tileType));
   const [error, setError] = useState<string | null>(null);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
@@ -196,7 +214,18 @@ export function TileEditorModal({
       setLocationLabel(initialTile.content.locationLabel || 'Kolkata, India');
       setLatitude(initialTile.content.latitude ?? 22.5726);
       setLongitude(initialTile.content.longitude ?? 88.3639);
-      setNoteTone(initialTile.content.noteTone || 'white');
+      const loadedNoteTone = initialTile.content.noteTone || 'white';
+      setNoteTone(loadedNoteTone);
+      setTextVariant(initialTile.content.variant === 'quote' ? 'quote' : 'note');
+      setQuoteTone(
+        initialTile.content.tone ||
+          (loadedNoteTone === 'black'
+            ? 'dark'
+            : loadedNoteTone === 'cream'
+              ? 'cream'
+              : 'white')
+      );
+      setAuthor(initialTile.content.author || '');
       setSize(initialTile.layouts[viewport].size);
       return;
     }
@@ -219,6 +248,9 @@ export function TileEditorModal({
     setLatitude(22.5726);
     setLongitude(88.3639);
     setNoteTone('white');
+    setTextVariant('note');
+    setQuoteTone('white');
+    setAuthor('');
     setSize(defaultSizeForType(tileType));
   }, [open, mode, initialTile, tileType, viewport]);
 
@@ -451,7 +483,7 @@ export function TileEditorModal({
 
     if (tileType === 'text') {
       if (!title.trim()) {
-        setError('Write a short note or headline.');
+        setError(textVariant === 'quote' ? 'Enter a quote.' : 'Write a short note or headline.');
         return;
       }
       const cleanOptionalUrl = url.trim() ? sanitizeUrl(url) : null;
@@ -459,15 +491,24 @@ export function TileEditorModal({
         setError('Optional link must use https://, http://, or mailto:.');
         return;
       }
+      const resolvedNoteTone: NoteTone =
+        textVariant === 'quote'
+          ? quoteTone === 'dark'
+            ? 'black'
+            : quoteTone
+          : noteTone;
       onSave({
         type: 'text',
         size,
         existingId: initialTile?.id,
         content: {
           title: title.trim(),
-          subtitle: subtitle.trim() || undefined,
+          subtitle: textVariant === 'note' ? subtitle.trim() || undefined : undefined,
           url: cleanOptionalUrl || undefined,
-          noteTone,
+          noteTone: resolvedNoteTone,
+          variant: textVariant,
+          author: textVariant === 'quote' ? author.trim().slice(0, 80) || undefined : undefined,
+          tone: textVariant === 'quote' ? quoteTone : undefined,
         },
       });
       return;
@@ -895,33 +936,74 @@ export function TileEditorModal({
               {tileType === 'text' ? (
                 <>
                   <div>
+                    <span className="block text-[12px] font-semibold text-zinc-700 mb-2">Type</span>
+                    <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100">
+                      {(['note', 'quote'] as TextVariant[]).map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => setTextVariant(option)}
+                          className={`py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
+                            textVariant === option
+                              ? 'bg-white text-zinc-900 shadow-xs'
+                              : 'text-zinc-500 hover:text-zinc-900'
+                          }`}
+                        >
+                          {option === 'note' ? 'Note' : 'Quote'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
                     <label htmlFor="note-title" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
-                      Headline / Thought
+                      {textVariant === 'quote' ? 'Quote' : 'Headline / Thought'}
                     </label>
                     <textarea
                       id="note-title"
-                      rows={2}
+                      rows={textVariant === 'quote' ? 3 : 2}
                       value={title}
                       onChange={(event) => setTitle(event.target.value)}
-                      placeholder="Open to Work"
+                      placeholder={
+                        textVariant === 'quote'
+                          ? 'Simplicity is prerequisite for reliability.'
+                          : 'Open to Work'
+                      }
                       autoFocus
                       className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 resize-none focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
                     />
                   </div>
 
-                  <div>
-                    <label htmlFor="note-subtitle" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
-                      Subtitle (optional)
-                    </label>
-                    <input
-                      id="note-subtitle"
-                      type="text"
-                      value={subtitle}
-                      onChange={(event) => setSubtitle(event.target.value)}
-                      placeholder="Product design & frontend roles"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
-                    />
-                  </div>
+                  {textVariant === 'quote' ? (
+                    <div>
+                      <label htmlFor="quote-author" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                        Author (optional)
+                      </label>
+                      <input
+                        id="quote-author"
+                        type="text"
+                        maxLength={80}
+                        value={author}
+                        onChange={(event) => setAuthor(event.target.value)}
+                        placeholder="Edsger Dijkstra"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <label htmlFor="note-subtitle" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                        Subtitle (optional)
+                      </label>
+                      <input
+                        id="note-subtitle"
+                        type="text"
+                        value={subtitle}
+                        onChange={(event) => setSubtitle(event.target.value)}
+                        placeholder="Product design & frontend roles"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      />
+                    </div>
+                  )}
 
                   <div>
                     <label htmlFor="note-url" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
@@ -939,21 +1021,39 @@ export function TileEditorModal({
 
                   <div>
                     <span className="block text-[12px] font-semibold text-zinc-700 mb-2">Card Style</span>
-                    <div className="flex flex-wrap gap-2">
-                      {NOTE_TONES.map((tone) => (
-                        <button
-                          key={tone.value}
-                          type="button"
-                          onClick={() => setNoteTone(tone.value)}
-                          title={tone.label}
-                          aria-label={`Set card style ${tone.label}`}
-                          style={{ backgroundColor: tone.bg }}
-                          className={`w-8 h-8 rounded-full border cursor-pointer transition-transform ${tone.ring} ${
-                            noteTone === tone.value ? 'scale-110 ring-2 ring-zinc-900/25 border-zinc-900' : 'hover:scale-105'
-                          }`}
-                        />
-                      ))}
-                    </div>
+                    {textVariant === 'quote' ? (
+                      <div className="flex flex-wrap gap-2">
+                        {QUOTE_TONES.map((tone) => (
+                          <button
+                            key={tone.value}
+                            type="button"
+                            onClick={() => setQuoteTone(tone.value)}
+                            title={tone.label}
+                            aria-label={`Set card style ${tone.label}`}
+                            style={{ backgroundColor: tone.bg }}
+                            className={`w-8 h-8 rounded-full border cursor-pointer transition-transform ${tone.ring} ${
+                              quoteTone === tone.value ? 'scale-110 ring-2 ring-zinc-900/25 border-zinc-900' : 'hover:scale-105'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {NOTE_TONES.map((tone) => (
+                          <button
+                            key={tone.value}
+                            type="button"
+                            onClick={() => setNoteTone(tone.value)}
+                            title={tone.label}
+                            aria-label={`Set card style ${tone.label}`}
+                            style={{ backgroundColor: tone.bg }}
+                            className={`w-8 h-8 rounded-full border cursor-pointer transition-transform ${tone.ring} ${
+                              noteTone === tone.value ? 'scale-110 ring-2 ring-zinc-900/25 border-zinc-900' : 'hover:scale-105'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </>
               ) : null}

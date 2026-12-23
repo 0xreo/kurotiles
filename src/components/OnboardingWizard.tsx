@@ -15,9 +15,9 @@ import {
 import { AuthUser } from '../types/kurotiles';
 import { normalizeHandle, validateHandle } from '../lib/validation';
 import {
+  BENTO_TEMPLATES,
   BentoTemplate,
   getTemplateById,
-  getTemplatesForProfession,
   getTemplateShowcaseBySlug,
   PROFESSION_OPTIONS,
   ProfessionOptionId,
@@ -126,7 +126,7 @@ export function OnboardingWizard({
   );
   const [customProfession, setCustomProfession] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
-    preselectedTemplate?.id ?? 'dev-minimal'
+    preselectedTemplate?.id ?? 'developer'
   );
   const [fieldValues, setFieldValues] = useState<TemplateFieldValues>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -136,10 +136,9 @@ export function OnboardingWizard({
   const submittingRef = useRef<boolean>(false);
 
   const normalizedHandle = normalizeHandle(rawHandle);
-  const templates = useMemo(() => getTemplatesForProfession(profession), [profession]);
   const activeTemplate: BentoTemplate = useMemo(
-    () => templates.find((item) => item.id === selectedTemplateId) || templates[0],
-    [templates, selectedTemplateId]
+    () => BENTO_TEMPLATES.find((item) => item.id === selectedTemplateId) || BENTO_TEMPLATES[0],
+    [selectedTemplateId]
   );
 
   useEffect(() => {
@@ -154,12 +153,6 @@ export function OnboardingWizard({
       setSelectedTemplateId(preselectedTemplate.id);
     }
   }, [preselectedTemplate]);
-
-  useEffect(() => {
-    if (!templates.some((item) => item.id === selectedTemplateId) && templates[0]) {
-      setSelectedTemplateId(templates[0].id);
-    }
-  }, [templates, selectedTemplateId]);
 
   useEffect(() => {
     const trimmed = rawHandle.trim();
@@ -505,7 +498,17 @@ export function OnboardingWizard({
                         <button
                           key={option.id}
                           type="button"
-                          onClick={() => setProfession(option.id)}
+                          onClick={() => {
+                            setProfession(option.id);
+                            if (option.id !== 'other') {
+                              const match = BENTO_TEMPLATES.find(
+                                (item) => item.profession === option.id
+                              );
+                              if (match) {
+                                setSelectedTemplateId(match.id);
+                              }
+                            }
+                          }}
                           className={`text-left rounded-[16px] border px-4 py-3.5 transition-all cursor-pointer flex items-center justify-between gap-3 ${
                             active
                               ? 'bg-[#0F0F11] text-white border-[#0F0F11] shadow-sm'
@@ -579,12 +582,8 @@ export function OnboardingWizard({
                     Every tile can be dragged, resized, recolored, or replaced once you open the editor.
                   </p>
 
-                  <div
-                    className={`mt-6 grid grid-cols-1 gap-4 ${
-                      templates.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
-                    }`}
-                  >
-                    {templates.map((template) => {
+                  <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {BENTO_TEMPLATES.map((template) => {
                       const active = template.id === activeTemplate.id;
                       return (
                         <button
