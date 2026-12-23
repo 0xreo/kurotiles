@@ -255,7 +255,7 @@ export function ShowcaseSection({ onOpenDemo }: ShowcaseSectionProps) {
       className="w-full bg-[#FAFAFB] border-t border-black/5 py-20 sm:py-24 px-5 sm:px-8"
     >
       <div className="max-w-[1160px] mx-auto">
-        <div className="text-center max-w-[600px] mx-auto">
+        <div data-scroll-reveal className="text-center max-w-[600px] mx-auto">
           <h2
             id="showcase-heading"
             className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.035em] leading-[1.1] text-[#0F0F11] text-balance"
@@ -293,7 +293,10 @@ export function ShowcaseSection({ onOpenDemo }: ShowcaseSectionProps) {
           })}
         </div>
 
-        <div className="mt-8 rounded-[28px] bg-white border border-black/8 shadow-[0_24px_70px_rgba(0,0,0,0.07)] overflow-hidden">
+        <div
+          data-showcase-frame
+          className="mt-8 rounded-[28px] bg-white border border-black/8 shadow-[0_24px_70px_rgba(0,0,0,0.07)] overflow-hidden"
+        >
           <div className="h-12 px-4 sm:px-5 bg-[#FAFAFB] border-b border-black/6 flex items-center justify-between gap-4">
             <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
               <span className="w-3 h-3 rounded-full bg-zinc-200" />
