@@ -6,6 +6,7 @@ import { account, mediaAssets, profiles, user } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { extractUploadThingKeys } from '@/lib/uploadthing-assets';
 import { utapi } from '@/lib/utapi';
+import { ShowcaseCategory, ShowcaseStatus } from '@/types/kurotiles';
 
 export interface AdminUserProfileSummary {
   username: string;
@@ -25,6 +26,21 @@ export interface AdminUserRecord {
   providers: string[];
 }
 
+export interface AdminShowcaseSubmission {
+  profileId: string;
+  userId: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  email: string;
+  tileCount: number;
+  showcaseStatus: Exclude<ShowcaseStatus, 'none'>;
+  showcaseCategory: ShowcaseCategory | null;
+  showcaseTagline: string | null;
+  showcaseSubmittedAt: string | null;
+  showcaseFeaturedAt: string | null;
+}
+
 export interface AdminDashboardStats {
   totalUsers: number;
   totalProfiles: number;
@@ -35,6 +51,7 @@ export interface AdminDashboardStats {
 export interface AdminDashboardData {
   stats: AdminDashboardStats;
   users: AdminUserRecord[];
+  showcaseSubmissions: AdminShowcaseSubmission[];
 }
 
 export interface PurgeUserResult {
@@ -70,8 +87,14 @@ export async function requireAdminSession() {
   return currentSession;
 }
 
+const SHOWCASE_ORDER_RANK: Record<Exclude<ShowcaseStatus, 'none'>, number> = {
+  pending: 0,
+  approved: 1,
+  rejected: 2,
+};
+
 export async function getAdminDashboardData(): Promise<AdminDashboardData> {
-  const [userCountRows, profileCountRows, mediaCountRows, userRows] = await Promise.all([
+  const [userCountRows, profileCountRows, mediaCountRows, userRows, showcaseRows] = await Promise.all([
     db.select({ total: count() }).from(user),
     db.select({ total: count() }).from(profiles),
     db.select({ total: count() }).from(mediaAssets),
@@ -86,6 +109,24 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       .from(user)
       .orderBy(desc(user.createdAt))
       .limit(MAX_ADMIN_USERS),
+    db
+      .select({
+        profileId: profiles.id,
+        userId: profiles.userId,
+        username: profiles.username,
+        displayName: profiles.displayName,
+        avatarUrl: profiles.avatarUrl,
+        email: user.email,
+        tiles: profiles.tiles,
+        showcaseStatus: profiles.showcaseStatus,
+        showcaseCategory: profiles.showcaseCategory,
+        showcaseTagline: profiles.showcaseTagline,
+        showcaseSubmittedAt: profiles.showcaseSubmittedAt,
+        showcaseFeaturedAt: profiles.showcaseFeaturedAt,
+      })
+      .from(profiles)
+      .innerJoin(user, eq(profiles.userId, user.id))
+      .where(inArray(profiles.showcaseStatus, ['pending', 'approved', 'rejected'])),
   ]);
 
   const totalUsers = Number(userCountRows[0]?.total ?? 0);
@@ -161,6 +202,49 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     providers: Array.from(providerMap.get(row.id) ?? []),
   }));
 
+  const showcaseSubmissions: AdminShowcaseSubmission[] = showcaseRows
+    .filter(
+      (
+        row
+      ): row is typeof row & {
+        showcaseStatus: Exclude<ShowcaseStatus, 'none'>;
+      } => row.showcaseStatus !== 'none'
+    )
+    .map((row) => ({
+      profileId: row.profileId,
+      userId: row.userId,
+      username: row.username,
+      displayName: row.displayName,
+      avatarUrl: row.avatarUrl,
+      email: row.email,
+      tileCount: row.tiles.filter((tile) => tile.type !== 'section').length,
+      showcaseStatus: row.showcaseStatus,
+      showcaseCategory: row.showcaseCategory ?? null,
+      showcaseTagline: row.showcaseTagline ?? null,
+      showcaseSubmittedAt: row.showcaseSubmittedAt
+        ? row.showcaseSubmittedAt.toISOString()
+        : null,
+      showcaseFeaturedAt: row.showcaseFeaturedAt
+        ? row.showcaseFeaturedAt.toISOString()
+        : null,
+    }))
+    .sort((a, b) => {
+      const rankDiff =
+        SHOWCASE_ORDER_RANK[a.showcaseStatus] -
+        SHOWCASE_ORDER_RANK[b.showcaseStatus];
+      if (rankDiff !== 0) {
+        return rankDiff;
+      }
+      if (a.showcaseStatus === 'approved') {
+        const bTime = b.showcaseFeaturedAt ? Date.parse(b.showcaseFeaturedAt) : 0;
+        const aTime = a.showcaseFeaturedAt ? Date.parse(a.showcaseFeaturedAt) : 0;
+        return bTime - aTime;
+      }
+      const bSub = b.showcaseSubmittedAt ? Date.parse(b.showcaseSubmittedAt) : 0;
+      const aSub = a.showcaseSubmittedAt ? Date.parse(a.showcaseSubmittedAt) : 0;
+      return bSub - aSub;
+    });
+
   return {
     stats: {
       totalUsers,
@@ -169,6 +253,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       unboardedUsers,
     },
     users,
+    showcaseSubmissions,
   };
 }
 
@@ -186,6 +271,7 @@ export async function purgeUserCompletely(
         username: profiles.username,
         avatarUrl: profiles.avatarUrl,
         tiles: profiles.tiles,
+        showcaseStatus: profiles.showcaseStatus,
       })
       .from(profiles)
       .where(eq(profiles.userId, targetUserId))
@@ -253,6 +339,9 @@ export async function purgeUserCompletely(
   if (targetProfile?.username) {
     revalidatePath(`/${targetProfile.username}`);
     revalidatePath(`/${targetProfile.username}/opengraph-image`);
+  }
+  if (targetProfile?.showcaseStatus === 'approved') {
+    revalidatePath('/showcase');
   }
 
   return {

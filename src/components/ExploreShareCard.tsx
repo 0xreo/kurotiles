@@ -382,7 +382,7 @@ export function ExploreShareCard({ showcase, interactive = true }: ExploreShareC
   }
 
   return (
-    <Link href={`/explore/${showcase.slug}`} className="group block focus:outline-none">
+    <Link href={`/templates/${showcase.slug}`} className="group block focus:outline-none">
       <ShareCardPreview
         displayName={showcase.sampleName}
         avatarUrl={showcase.sampleAvatar}
@@ -394,9 +394,14 @@ export function ExploreShareCard({ showcase, interactive = true }: ExploreShareC
         <p className="text-[13.5px] leading-[1.5] text-zinc-600 line-clamp-2">
           {showcase.sampleBio}
         </p>
-        <p className="mt-1 text-[12px] font-medium text-zinc-400">
-          {showcase.name} · {showcase.category}
-        </p>
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px]">
+          <span className="font-medium text-zinc-400">
+            {showcase.name} · {showcase.category}
+          </span>
+          <span className="font-semibold text-zinc-700 group-hover:text-[#6C7CFF] transition-colors">
+            Use template →
+          </span>
+        </div>
       </div>
     </Link>
   );

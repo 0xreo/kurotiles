@@ -1,43 +1,98 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   ArrowRight,
   Check,
   Copy,
   Download,
+  LayoutDashboard,
   Loader2,
   Share2,
   X,
 } from 'lucide-react';
-import { ProfileDocument } from '@/types/kurotiles';
+import { SHOWCASE_CATEGORIES } from '@/lib/schemas';
+import { submitShowcase, withdrawShowcase } from '@/services/profileService';
+import { ProfileDocument, ShowcaseCategory, ShowcaseStatus } from '@/types/kurotiles';
 import { ShareCardPreview } from './ExploreShareCard';
+
+export type ShareModalTab = 'share' | 'showcase';
+
+interface ShowcaseUpdatePatch {
+  showcaseStatus: ShowcaseStatus;
+  showcaseCategory: ShowcaseCategory | null;
+  showcaseTagline: string | null;
+}
 
 interface ShareModalProps {
   open: boolean;
   doc: ProfileDocument;
   isDemo: boolean;
+  initialTab?: ShareModalTab;
   onClose: () => void;
   onBeforeDownload?: () => Promise<void>;
+  onShowcaseChange?: (patch: ShowcaseUpdatePatch, message: string) => void;
+}
+
+function getStatusPill(status: ShowcaseStatus): {
+  label: string;
+  classes: string;
+} {
+  switch (status) {
+    case 'pending':
+      return {
+        label: 'Under review',
+        classes: 'bg-amber-50 text-amber-800 border-amber-200/80',
+      };
+    case 'approved':
+      return {
+        label: 'Featured on Showcase',
+        classes: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+      };
+    case 'rejected':
+      return {
+        label: 'Not selected yet',
+        classes: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+      };
+    default:
+      return {
+        label: 'Not submitted',
+        classes: 'bg-zinc-100 text-zinc-600 border-zinc-200/80',
+      };
+  }
 }
 
 export function ShareModal({
   open,
   doc,
   isDemo,
+  initialTab = 'share',
   onClose,
   onBeforeDownload,
+  onShowcaseChange,
 }: ShareModalProps) {
   const [origin, setOrigin] = useState('https://kurotiles.app');
+  const [activeTab, setActiveTab] = useState<ShareModalTab>(initialTab);
   const [copied, setCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [canNativeShare, setCanNativeShare] = useState(false);
 
+  const [category, setCategory] = useState<ShowcaseCategory>(
+    doc.profile.showcaseCategory ?? 'Tech & Dev'
+  );
+  const [tagline, setTagline] = useState<string>(doc.profile.showcaseTagline ?? '');
+  const [isSubmittingShowcase, setIsSubmittingShowcase] = useState(false);
+  const [isWithdrawingShowcase, setIsWithdrawingShowcase] = useState(false);
+  const [showcaseError, setShowcaseError] = useState<string | null>(null);
+
   const copyTimerRef = useRef<number | null>(null);
   const downloadTimerRef = useRef<number | null>(null);
+  const shareTabId = useId();
+  const showcaseTabId = useId();
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -58,8 +113,27 @@ export function ShareModal({
   }, []);
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      setActiveTab(isDemo ? 'share' : initialTab);
+      setShowcaseError(null);
       setDownloadError(null);
+    }
+  }, [open, initialTab, isDemo]);
+
+  useEffect(() => {
+    if (doc.profile.showcaseCategory) {
+      setCategory(doc.profile.showcaseCategory);
+    }
+    setTagline(doc.profile.showcaseTagline ?? '');
+  }, [
+    doc.profile.handle,
+    doc.profile.showcaseCategory,
+    doc.profile.showcaseTagline,
+    doc.profile.showcaseStatus,
+  ]);
+
+  useEffect(() => {
+    if (!open) {
       return;
     }
 
@@ -81,6 +155,12 @@ export function ShareModal({
   const displayName = doc.profile.displayName || handle;
   const profileUrl = `${origin}/${handle}`;
   const displayUrl = `${origin.replace(/^https?:\/\//, '')}/${handle}`;
+
+  const showcaseStatus: ShowcaseStatus = doc.profile.showcaseStatus ?? 'none';
+  const statusPill = getStatusPill(showcaseStatus);
+  const nonSectionCount = doc.tiles.filter((tile) => tile.type !== 'section').length;
+  const hasDisplayName = doc.profile.displayName.trim().length > 0;
+  const meetsRequirements = hasDisplayName && nonSectionCount >= 3;
 
   async function handleCopyLink() {
     try {
@@ -170,6 +250,57 @@ export function ShareModal({
     }
   }
 
+  async function handleShowcaseSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (isDemo || !meetsRequirements || isSubmittingShowcase || isWithdrawingShowcase) {
+      return;
+    }
+    setIsSubmittingShowcase(true);
+    setShowcaseError(null);
+    try {
+      await onBeforeDownload?.();
+      const result = await submitShowcase(handle, {
+        category,
+        tagline: tagline.trim() || undefined,
+      });
+      const message =
+        result.showcaseStatus === 'approved'
+          ? 'Showcase details updated'
+          : showcaseStatus === 'pending'
+            ? 'Submission updated'
+            : 'Submitted to Showcase';
+      onShowcaseChange?.(result, message);
+    } catch (err) {
+      setShowcaseError(
+        err instanceof Error ? err.message : 'Unable to submit to Showcase.'
+      );
+    } finally {
+      setIsSubmittingShowcase(false);
+    }
+  }
+
+  async function handleWithdrawShowcase() {
+    if (isDemo || isWithdrawingShowcase || isSubmittingShowcase) {
+      return;
+    }
+    setIsWithdrawingShowcase(true);
+    setShowcaseError(null);
+    try {
+      const result = await withdrawShowcase(handle);
+      const message =
+        showcaseStatus === 'approved'
+          ? 'Removed from Showcase'
+          : 'Submission withdrawn';
+      onShowcaseChange?.(result, message);
+    } catch (err) {
+      setShowcaseError(
+        err instanceof Error ? err.message : 'Unable to update Showcase status.'
+      );
+    } finally {
+      setIsWithdrawingShowcase(false);
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
@@ -182,25 +313,70 @@ export function ShareModal({
         className="absolute inset-0 bg-black/30 backdrop-blur-[2px]"
       />
 
-      <div className="relative z-10 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-white border border-black/8 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-zinc-100">
-          <h2
-            id="share-modal-title"
-            className="text-[17px] font-bold tracking-[-0.02em] text-zinc-900"
-          >
-            {isDemo ? 'Share demo page' : 'Share your Kurotile'}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close share modal"
-            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+      <div className="relative z-10 w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-white border border-black/8 shadow-2xl">
+        <div className="px-6 pt-5 pb-4 border-b border-zinc-100">
+          <div className="flex items-center justify-between gap-3">
+            <h2
+              id="share-modal-title"
+              className="text-[17px] font-bold tracking-[-0.02em] text-zinc-900"
+            >
+              {isDemo ? 'Share demo page' : 'Share & Showcase'}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close share modal"
+              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {!isDemo ? (
+            <div
+              role="tablist"
+              aria-label="Share options"
+              className="mt-3.5 inline-flex p-1 rounded-xl bg-zinc-100/90 border border-black/5"
+            >
+              <button
+                id={shareTabId}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'share'}
+                onClick={() => setActiveTab('share')}
+                className={`px-3.5 py-1.5 rounded-[9px] text-[12.5px] font-semibold transition-all cursor-pointer ${
+                  activeTab === 'share'
+                    ? 'bg-white text-zinc-900 shadow-xs'
+                    : 'text-zinc-500 hover:text-zinc-900'
+                }`}
+              >
+                Share Card
+              </button>
+              <button
+                id={showcaseTabId}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'showcase'}
+                onClick={() => setActiveTab('showcase')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[9px] text-[12.5px] font-semibold transition-all cursor-pointer ${
+                  activeTab === 'showcase'
+                    ? 'bg-white text-zinc-900 shadow-xs'
+                    : 'text-zinc-500 hover:text-zinc-900'
+                }`}
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>Showcase</span>
+              </button>
+            </div>
+          ) : null}
         </div>
 
-        <div className="p-5 sm:p-6 space-y-4">
+        <div
+          role="tabpanel"
+          aria-labelledby={shareTabId}
+          hidden={!isDemo && activeTab !== 'share'}
+          className="p-5 sm:p-6 space-y-4"
+        >
           <div className="rounded-2xl bg-[#F7F7F8] border border-zinc-200/80 p-4 sm:p-5">
             <div className="rounded-[28px] shadow-[0_12px_30px_rgba(0,0,0,0.08)]">
               <ShareCardPreview
@@ -298,6 +474,143 @@ export function ShareModal({
             ) : null}
           </div>
         </div>
+
+        {!isDemo ? (
+          <form
+            role="tabpanel"
+            aria-labelledby={showcaseTabId}
+            hidden={activeTab !== 'showcase'}
+            onSubmit={(event) => void handleShowcaseSubmit(event)}
+            className="p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span
+                className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[12px] font-semibold ${statusPill.classes}`}
+              >
+                {statusPill.label}
+              </span>
+              {showcaseStatus === 'approved' ? (
+                <Link
+                  href="/showcase"
+                  onClick={onClose}
+                  className="text-[12.5px] font-semibold text-[#6C7CFF] hover:underline"
+                >
+                  View in Showcase →
+                </Link>
+              ) : null}
+            </div>
+
+            {showcaseStatus === 'rejected' ? (
+              <div className="rounded-2xl bg-zinc-50 border border-zinc-200/80 px-4 py-3 text-[13px] text-zinc-600 leading-[1.45]">
+                Not featured this round — feel free to polish your page and resubmit anytime.
+              </div>
+            ) : null}
+
+            {!meetsRequirements ? (
+              <div className="rounded-2xl bg-amber-50/80 border border-amber-200/80 px-4 py-3 flex items-start gap-2.5 text-[13px] text-amber-900">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span>
+                  {!hasDisplayName
+                    ? 'Add a display name and at least 3 tiles before submitting to the Showcase.'
+                    : `Add at least 3 tiles (${nonSectionCount}/3 added) before submitting to the Showcase.`}
+                </span>
+              </div>
+            ) : null}
+
+            <div>
+              <label
+                htmlFor="showcase-category-select"
+                className="block text-[12.5px] font-semibold text-zinc-700 mb-1.5"
+              >
+                Category
+              </label>
+              <select
+                id="showcase-category-select"
+                value={category}
+                onChange={(event) =>
+                  setCategory(event.target.value as ShowcaseCategory)
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[13.5px] font-medium text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+              >
+                {SHOWCASE_CATEGORIES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  htmlFor="showcase-tagline-input"
+                  className="text-[12.5px] font-semibold text-zinc-700"
+                >
+                  Short tagline <span className="font-normal text-zinc-400">(optional)</span>
+                </label>
+                <span className="text-[11.5px] font-medium text-zinc-400 tabular-nums">
+                  {tagline.length}/100
+                </span>
+              </div>
+              <input
+                id="showcase-tagline-input"
+                type="text"
+                maxLength={100}
+                value={tagline}
+                onChange={(event) => setTagline(event.target.value)}
+                placeholder={doc.profile.bio.slice(0, 72) || 'What are you building or creating?'}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[13.5px] text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+              />
+            </div>
+
+            {showcaseError ? (
+              <p
+                role="alert"
+                className="text-[12.5px] font-medium text-rose-600 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-100"
+              >
+                {showcaseError}
+              </p>
+            ) : null}
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
+              <button
+                type="submit"
+                disabled={!meetsRequirements || isSubmittingShowcase || isWithdrawingShowcase}
+                className="flex-1 py-3 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                {isSubmittingShowcase ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Saving...</span>
+                  </>
+                ) : showcaseStatus === 'pending' ? (
+                  <span>Update submission</span>
+                ) : showcaseStatus === 'approved' ? (
+                  <span>Save details</span>
+                ) : showcaseStatus === 'rejected' ? (
+                  <span>Resubmit for Showcase</span>
+                ) : (
+                  <span>Submit for Showcase</span>
+                )}
+              </button>
+
+              {showcaseStatus === 'pending' || showcaseStatus === 'approved' ? (
+                <button
+                  type="button"
+                  onClick={() => void handleWithdrawShowcase()}
+                  disabled={isSubmittingShowcase || isWithdrawingShowcase}
+                  className="py-3 px-4 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  {isWithdrawingShowcase
+                    ? 'Updating...'
+                    : showcaseStatus === 'approved'
+                      ? 'Remove from Showcase'
+                      : 'Withdraw submission'}
+                </button>
+              ) : null}
+            </div>
+          </form>
+        ) : null}
       </div>
     </div>
   );

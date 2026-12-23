@@ -59,10 +59,16 @@ export function ExplorePreviewClient({ showcase }: ExplorePreviewClientProps) {
 
         <div className="flex items-center gap-4 text-[13px] font-medium text-zinc-500">
           <Link
-            href="/explore"
+            href="/templates"
             className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
           >
-            Explore
+            Templates
+          </Link>
+          <Link
+            href="/showcase"
+            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
+          >
+            Showcase
           </Link>
           <Link
             href={`/${DEMO_HANDLE}`}
@@ -151,11 +157,11 @@ export function ExplorePreviewClient({ showcase }: ExplorePreviewClientProps) {
       >
         <div className="kuro-dock rounded-2xl px-2 py-1.5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
           <Link
-            href="/explore"
+            href="/templates"
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-semibold text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 whitespace-nowrap shrink-0 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Explore</span>
+            <span>Back to Templates</span>
           </Link>
 
           {!isMobileViewport ? (

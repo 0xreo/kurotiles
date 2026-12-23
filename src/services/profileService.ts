@@ -2,7 +2,7 @@ import { hashFileSha256 } from '../lib/fileHash';
 import { compressImageToWebP, compressImageToWebPFile } from '../lib/imageCompression';
 import { createSeedProfile } from '../lib/seedData';
 import { uploadFiles } from '../lib/uploadthing';
-import { ProfileDocument } from '../types/kurotiles';
+import { ProfileDocument, ShowcaseCategory, ShowcaseStatus } from '../types/kurotiles';
 
 const PROFILES_STORAGE_KEY = 'kurotiles.profiles.v1';
 const LEGACY_STORAGE_KEY = 'kurotiles.profile.v1';
@@ -16,6 +16,9 @@ interface ApiProfilePayload {
   bio: string;
   avatarUrl: string | null;
   tiles: ProfileDocument['tiles'];
+  showcaseStatus?: ShowcaseStatus;
+  showcaseCategory?: ShowcaseCategory | null;
+  showcaseTagline?: string | null;
 }
 
 function mapApiProfileToDocument(payload: ApiProfilePayload): ProfileDocument {
@@ -27,6 +30,9 @@ function mapApiProfileToDocument(payload: ApiProfilePayload): ProfileDocument {
       avatarUrl: payload.avatarUrl ?? '',
       ownerId: payload.userId,
       updatedAt: new Date().toISOString(),
+      showcaseStatus: payload.showcaseStatus,
+      showcaseCategory: payload.showcaseCategory,
+      showcaseTagline: payload.showcaseTagline,
     },
     tiles: payload.tiles,
   };
@@ -244,6 +250,45 @@ export async function saveProfile(documentData: ProfileDocument): Promise<Profil
 
   const saved = (await response.json()) as ApiProfilePayload;
   return mapApiProfileToDocument(saved);
+}
+
+export interface ShowcaseUpdateResponse {
+  showcaseStatus: ShowcaseStatus;
+  showcaseCategory: ShowcaseCategory | null;
+  showcaseTagline: string | null;
+}
+
+export async function submitShowcase(
+  username: string,
+  input: { category: ShowcaseCategory; tagline?: string }
+): Promise<ShowcaseUpdateResponse> {
+  const response = await fetch(
+    `/api/profiles/${encodeURIComponent(username.trim().toLowerCase())}/showcase`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }
+  );
+  if (!response.ok) {
+    const errorData = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errorData.error || 'Unable to submit to Showcase.');
+  }
+  return (await response.json()) as ShowcaseUpdateResponse;
+}
+
+export async function withdrawShowcase(username: string): Promise<ShowcaseUpdateResponse> {
+  const response = await fetch(
+    `/api/profiles/${encodeURIComponent(username.trim().toLowerCase())}/showcase`,
+    {
+      method: 'DELETE',
+    }
+  );
+  if (!response.ok) {
+    const errorData = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(errorData.error || 'Unable to withdraw Showcase submission.');
+  }
+  return (await response.json()) as ShowcaseUpdateResponse;
 }
 
 export async function resetDemoProfile(): Promise<ProfileDocument> {

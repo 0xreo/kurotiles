@@ -57,12 +57,18 @@ export function ExploreGalleryClient({ showcases }: ExploreGalleryClientProps) {
           <span>Kurotiles</span>
         </Link>
 
-        <nav className="flex items-center gap-5 text-[13px] font-medium text-zinc-500">
+        <nav className="flex items-center gap-4 sm:gap-5 text-[13px] font-medium text-zinc-500">
           <Link
-            href="/explore"
+            href="/templates"
             className="text-zinc-950 font-semibold whitespace-nowrap shrink-0"
           >
-            Explore
+            Templates
+          </Link>
+          <Link
+            href="/showcase"
+            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
+          >
+            Showcase
           </Link>
           <Link
             href={`/${DEMO_HANDLE}`}
@@ -98,10 +104,19 @@ export function ExploreGalleryClient({ showcases }: ExploreGalleryClientProps) {
       <main className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-10 pt-14 sm:pt-16 pb-24">
         <div className="max-w-[680px]">
           <h1 className="text-[34px] sm:text-[46px] font-extrabold tracking-[-0.035em] leading-[1.08] text-[#0F0F11] text-balance">
-            Get inspired by the best Kurotiles.
+            Start with a curated template.
           </h1>
           <p className="mt-3.5 text-[16px] sm:text-[17px] text-[#52525B] leading-[1.55]">
-            Inspect every layout across desktop and mobile, then launch your own page in seconds.
+            Pick a starter layout tailored to your craft, inspect desktop and mobile, and launch your own page in seconds.
+          </p>
+          <p className="mt-2.5 text-[13.5px] font-medium text-zinc-500">
+            Looking for live creator pages?{' '}
+            <Link
+              href="/showcase"
+              className="text-zinc-900 underline decoration-zinc-300 underline-offset-4 hover:decoration-zinc-900 transition-colors"
+            >
+              Browse the Showcase
+            </Link>
           </p>
         </div>
 

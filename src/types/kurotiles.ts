@@ -4,6 +4,15 @@ export type TileSize = '1x1' | '2x1' | '1x2' | '2x2' | '4x1';
 
 export type ViewportMode = 'desktop' | 'mobile';
 
+export type ShowcaseStatus = 'none' | 'pending' | 'approved' | 'rejected';
+
+export type ShowcaseCategory =
+  | 'Tech & Dev'
+  | 'Art & Design'
+  | 'Founders'
+  | 'Creators'
+  | 'Writing';
+
 export type PlatformId =
   | 'x'
   | 'instagram'
@@ -73,6 +82,9 @@ export interface Profile {
   avatarUrl: string;
   updatedAt: string;
   ownerId?: string;
+  showcaseStatus?: ShowcaseStatus;
+  showcaseCategory?: ShowcaseCategory | null;
+  showcaseTagline?: string | null;
 }
 
 export interface ProfileDocument {

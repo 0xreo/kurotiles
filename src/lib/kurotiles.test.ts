@@ -61,6 +61,9 @@ test('validateHandle enforces pattern and reserved slugs', () => {
   assert.equal(validateHandle('demo').valid, false);
   assert.equal(validateHandle('dashboard').valid, false);
   assert.equal(validateHandle('explore').valid, false);
+  assert.equal(validateHandle('templates').valid, false);
+  assert.equal(validateHandle('template').valid, false);
+  assert.equal(validateHandle('showcase').valid, false);
   assert.equal(validateHandle('maya!').valid, false);
   assert.equal(validateHandle('ananyasen').valid, true);
   assert.equal(validateHandle('@ananya_dev-2').valid, true);

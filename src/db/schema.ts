@@ -1,23 +1,35 @@
-import { jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
-import { Tile } from '@/types/kurotiles';
+import { index, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { ShowcaseCategory, ShowcaseStatus, Tile } from '@/types/kurotiles';
 import { user } from './auth-schema';
 
 export * from './auth-schema';
 
-export const profiles = pgTable('profiles', {
-  id: text('id').primaryKey(),
-  userId: text('user_id')
-    .notNull()
-    .unique()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  username: text('username').notNull().unique(),
-  displayName: text('display_name').notNull(),
-  bio: text('bio').notNull().default(''),
-  avatarUrl: text('avatar_url'),
-  tiles: jsonb('tiles').$type<Tile[]>().notNull().default([]),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+export const profiles = pgTable(
+  'profiles',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .unique()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    username: text('username').notNull().unique(),
+    displayName: text('display_name').notNull(),
+    bio: text('bio').notNull().default(''),
+    avatarUrl: text('avatar_url'),
+    tiles: jsonb('tiles').$type<Tile[]>().notNull().default([]),
+    showcaseStatus: text('showcase_status')
+      .$type<ShowcaseStatus>()
+      .notNull()
+      .default('none'),
+    showcaseCategory: text('showcase_category').$type<ShowcaseCategory>(),
+    showcaseTagline: text('showcase_tagline'),
+    showcaseSubmittedAt: timestamp('showcase_submitted_at'),
+    showcaseFeaturedAt: timestamp('showcase_featured_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [index('profiles_showcase_status_idx').on(table.showcaseStatus)]
+);
 
 export const mediaAssets = pgTable(
   'media_assets',

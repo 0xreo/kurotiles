@@ -15,6 +15,9 @@ export const RESERVED_USERNAMES = new Set([
   'settings',
   'dashboard',
   'explore',
+  'templates',
+  'template',
+  'showcase',
   'favicon.ico',
 ]);
 
@@ -143,5 +146,23 @@ export const updateProfileInputSchema = z.object({
   tiles: z.array(tileSchema).max(100).optional(),
 });
 
+export const SHOWCASE_CATEGORIES = [
+  'Tech & Dev',
+  'Art & Design',
+  'Founders',
+  'Creators',
+  'Writing',
+] as const;
+
+export const showcaseStatusSchema = z.enum(['none', 'pending', 'approved', 'rejected']);
+
+export const showcaseCategorySchema = z.enum(SHOWCASE_CATEGORIES);
+
+export const showcaseSubmissionInputSchema = z.object({
+  category: showcaseCategorySchema,
+  tagline: z.string().trim().max(100, 'Tagline must be at most 100 characters.').optional(),
+});
+
 export type CreateProfileInput = z.infer<typeof createProfileInputSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileInputSchema>;
+export type ShowcaseSubmissionInput = z.infer<typeof showcaseSubmissionInputSchema>;

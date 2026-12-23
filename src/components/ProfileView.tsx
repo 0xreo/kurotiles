@@ -1,10 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AuthUser,
   Profile,
   ProfileDocument,
+  ShowcaseCategory,
+  ShowcaseStatus,
   Tile,
   TileSize,
   TileType,
@@ -13,6 +16,7 @@ import {
 import {
   createPreviewUrl,
   DEMO_HANDLE,
+  getMyProfile,
   resetDemoProfile,
   revokePreviewUrl,
   saveProfile,
@@ -33,7 +37,7 @@ import { TileGrid } from './TileGrid';
 import { DockSaveStatus, FloatingDock } from './FloatingDock';
 import { SelectedTileBar } from './SelectedTileBar';
 import { TileEditorModal } from './TileEditorModal';
-import { ShareModal } from './ShareModal';
+import { ShareModal, ShareModalTab } from './ShareModal';
 import { KurotilesLogo } from './KurotilesLogo';
 import { Toast, ToastState } from './Toast';
 
@@ -94,6 +98,7 @@ export function ProfileView({
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareModalTab, setShareModalTab] = useState<ShareModalTab>('share');
   const [saveStatus, setSaveStatus] = useState<DockSaveStatus>('idle');
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
   const [avatarUploadProgress, setAvatarUploadProgress] = useState<number | null>(null);
@@ -114,6 +119,8 @@ export function ProfileView({
   const latestDocRef = useRef<ProfileDocument>(initialDocument);
   const activeUploadCountRef = useRef<number>(0);
 
+  const isDemo = doc.profile.handle === DEMO_HANDLE;
+
   useEffect(() => {
     setDoc(initialDocument);
     latestDocRef.current = initialDocument;
@@ -126,7 +133,48 @@ export function ProfileView({
     setIsEditMode(canEdit);
     setSelectedTileId(null);
     setShareModalOpen(false);
+    setShareModalTab('share');
   }, [initialDocument.profile.handle, canEdit]);
+
+  useEffect(() => {
+    if (!canEdit || isDemo) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('share') === 'showcase') {
+      setShareModalTab('showcase');
+      setShareModalOpen(true);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, [canEdit, isDemo]);
+
+  useEffect(() => {
+    if (!canEdit || isDemo || doc.profile.showcaseStatus !== undefined) {
+      return;
+    }
+    let active = true;
+    void getMyProfile()
+      .then((mine) => {
+        if (!active || !mine) {
+          return;
+        }
+        setDoc((prev) => {
+          const updatedProfile: Profile = {
+            ...prev.profile,
+            showcaseStatus: mine.profile.showcaseStatus ?? 'none',
+            showcaseCategory: mine.profile.showcaseCategory ?? null,
+            showcaseTagline: mine.profile.showcaseTagline ?? null,
+          };
+          const next = { ...prev, profile: updatedProfile };
+          latestDocRef.current = next;
+          return next;
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [canEdit, isDemo, doc.profile.showcaseStatus]);
 
   const showToast = useCallback((message: string, tone: ToastState['tone'] = 'success') => {
     if (toastTimerRef.current !== null) {
@@ -151,8 +199,6 @@ export function ProfileView({
       }
     };
   }, []);
-
-  const isDemo = doc.profile.handle === DEMO_HANDLE;
 
   const commitSave = useCallback(
     async (nextDoc: ProfileDocument) => {
@@ -485,6 +531,30 @@ export function ProfileView({
     showToast('Demo profile restored');
   }
 
+  function handleShowcaseChange(
+    patch: {
+      showcaseStatus: ShowcaseStatus;
+      showcaseCategory: ShowcaseCategory | null;
+      showcaseTagline: string | null;
+    },
+    message: string
+  ) {
+    const prev = latestDocRef.current;
+    const next: ProfileDocument = {
+      ...prev,
+      profile: {
+        ...prev.profile,
+        showcaseStatus: patch.showcaseStatus,
+        showcaseCategory: patch.showcaseCategory,
+        showcaseTagline: patch.showcaseTagline,
+      },
+    };
+    latestDocRef.current = next;
+    setDoc(next);
+    onDocumentChange(next);
+    showToast(message);
+  }
+
   return (
     <div
       className={`min-h-screen overflow-x-hidden ${
@@ -504,7 +574,19 @@ export function ProfileView({
           <span>Kurotiles</span>
         </button>
 
-        <div className="flex items-center gap-4 text-[13px] font-medium text-zinc-500">
+        <div className="flex items-center gap-3 sm:gap-5 text-[12.5px] sm:text-[13px] font-medium text-zinc-500">
+          <Link
+            href="/templates"
+            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
+          >
+            Templates
+          </Link>
+          <Link
+            href="/showcase"
+            className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0"
+          >
+            Showcase
+          </Link>
           {!isDemo ? (
             <button
               type="button"
@@ -636,7 +718,10 @@ export function ProfileView({
             isEditMode={activeEditMode}
             copiedShare={false}
             saveStatus={saveStatus}
-            onShare={() => setShareModalOpen(true)}
+            onShare={() => {
+              setShareModalTab('share');
+              setShareModalOpen(true);
+            }}
             onAddTile={handleOpenCreate}
             onChangeViewport={setEditorViewport}
             onToggleEditMode={() => {
@@ -653,8 +738,10 @@ export function ProfileView({
             open={shareModalOpen}
             doc={doc}
             isDemo={isDemo}
+            initialTab={shareModalTab}
             onClose={() => setShareModalOpen(false)}
             onBeforeDownload={flushPendingSave}
+            onShowcaseChange={handleShowcaseChange}
           />
 
           <TileEditorModal

@@ -125,6 +125,9 @@ export async function PATCH(
       bio: profiles.bio,
       avatarUrl: profiles.avatarUrl,
       tiles: profiles.tiles,
+      showcaseStatus: profiles.showcaseStatus,
+      showcaseCategory: profiles.showcaseCategory,
+      showcaseTagline: profiles.showcaseTagline,
     });
 
   try {

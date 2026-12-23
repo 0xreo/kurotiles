@@ -576,10 +576,17 @@ export function LandingPage({
                   </button>
                   <span aria-hidden="true" className="text-zinc-300">·</span>
                   <Link
-                    href="/explore"
+                    href="/templates"
                     className="hover:text-zinc-900 transition-colors whitespace-nowrap"
                   >
-                    Explore
+                    Templates
+                  </Link>
+                  <span aria-hidden="true" className="text-zinc-300">·</span>
+                  <Link
+                    href="/showcase"
+                    className="hover:text-zinc-900 transition-colors whitespace-nowrap"
+                  >
+                    Showcase
                   </Link>
                   <span aria-hidden="true" className="text-zinc-300">·</span>
                   <button
@@ -601,10 +608,17 @@ export function LandingPage({
                   </button>
                   <span aria-hidden="true" className="text-zinc-300">·</span>
                   <Link
-                    href="/explore"
+                    href="/templates"
                     className="hover:text-zinc-900 transition-colors whitespace-nowrap"
                   >
-                    Explore
+                    Templates
+                  </Link>
+                  <span aria-hidden="true" className="text-zinc-300">·</span>
+                  <Link
+                    href="/showcase"
+                    className="hover:text-zinc-900 transition-colors whitespace-nowrap"
+                  >
+                    Showcase
                   </Link>
                   <span aria-hidden="true" className="text-zinc-300">·</span>
                   <button
@@ -891,10 +905,16 @@ export function LandingPage({
             <div className="flex flex-col gap-2.5">
               <span className="font-semibold text-[#0F0F11]">Explore</span>
               <Link
-                href="/explore"
+                href="/templates"
                 className="text-left text-zinc-500 hover:text-zinc-900 transition-colors"
               >
                 Templates
+              </Link>
+              <Link
+                href="/showcase"
+                className="text-left text-zinc-500 hover:text-zinc-900 transition-colors"
+              >
+                Showcase
               </Link>
               <button
                 type="button"
