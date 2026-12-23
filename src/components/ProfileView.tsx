@@ -33,6 +33,7 @@ import { TileGrid } from './TileGrid';
 import { DockSaveStatus, FloatingDock } from './FloatingDock';
 import { SelectedTileBar } from './SelectedTileBar';
 import { TileEditorModal } from './TileEditorModal';
+import { ShareModal } from './ShareModal';
 import { KurotilesLogo } from './KurotilesLogo';
 import { Toast, ToastState } from './Toast';
 
@@ -92,7 +93,7 @@ export function ProfileView({
   const [isEditMode, setIsEditMode] = useState(canEdit);
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [copiedShare, setCopiedShare] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<DockSaveStatus>('idle');
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
   const [avatarUploadProgress, setAvatarUploadProgress] = useState<number | null>(null);
@@ -104,10 +105,10 @@ export function ProfileView({
   });
 
   const toastTimerRef = useRef<number | null>(null);
-  const shareTimerRef = useRef<number | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const savedClearTimerRef = useRef<number | null>(null);
   const inFlightSaveRef = useRef<boolean>(false);
+  const inFlightPromiseRef = useRef<Promise<void> | null>(null);
   const queuedDocRef = useRef<ProfileDocument | null>(null);
   const saveSeqRef = useRef<number>(0);
   const latestDocRef = useRef<ProfileDocument>(initialDocument);
@@ -124,6 +125,7 @@ export function ProfileView({
     setEditorViewport('desktop');
     setIsEditMode(canEdit);
     setSelectedTileId(null);
+    setShareModalOpen(false);
   }, [initialDocument.profile.handle, canEdit]);
 
   const showToast = useCallback((message: string, tone: ToastState['tone'] = 'success') => {
@@ -140,9 +142,6 @@ export function ProfileView({
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
-      }
-      if (shareTimerRef.current !== null) {
-        window.clearTimeout(shareTimerRef.current);
       }
       if (saveTimerRef.current !== null) {
         window.clearTimeout(saveTimerRef.current);
@@ -163,6 +162,9 @@ export function ProfileView({
       if (inFlightSaveRef.current) {
         queuedDocRef.current = nextDoc;
         setSaveStatus('saving');
+        if (inFlightPromiseRef.current) {
+          await inFlightPromiseRef.current;
+        }
         return;
       }
 
@@ -172,42 +174,65 @@ export function ProfileView({
         window.clearTimeout(savedClearTimerRef.current);
       }
 
-      let targetDoc: ProfileDocument | null = nextDoc;
-      while (targetDoc !== null) {
-        const seq = ++saveSeqRef.current;
-        try {
-          await saveProfile(targetDoc);
-          if (queuedDocRef.current !== null) {
-            targetDoc = queuedDocRef.current;
-            queuedDocRef.current = null;
-            continue;
+      const run = (async () => {
+        let targetDoc: ProfileDocument | null = nextDoc;
+        while (targetDoc !== null) {
+          const seq = ++saveSeqRef.current;
+          try {
+            await saveProfile(targetDoc);
+            if (queuedDocRef.current !== null) {
+              targetDoc = queuedDocRef.current;
+              queuedDocRef.current = null;
+              continue;
+            }
+            if (seq === saveSeqRef.current) {
+              setSaveStatus('saved');
+              savedClearTimerRef.current = window.setTimeout(() => {
+                setSaveStatus('idle');
+              }, 2000);
+            }
+            targetDoc = null;
+          } catch (err) {
+            if (queuedDocRef.current !== null) {
+              targetDoc = queuedDocRef.current;
+              queuedDocRef.current = null;
+              continue;
+            }
+            if (seq === saveSeqRef.current) {
+              setSaveStatus('error');
+              const message = err instanceof Error ? err.message : 'Unable to save changes.';
+              showToast(message, 'error');
+            }
+            targetDoc = null;
           }
-          if (seq === saveSeqRef.current) {
-            setSaveStatus('saved');
-            savedClearTimerRef.current = window.setTimeout(() => {
-              setSaveStatus('idle');
-            }, 2000);
-          }
-          targetDoc = null;
-        } catch (err) {
-          if (queuedDocRef.current !== null) {
-            targetDoc = queuedDocRef.current;
-            queuedDocRef.current = null;
-            continue;
-          }
-          if (seq === saveSeqRef.current) {
-            setSaveStatus('error');
-            const message = err instanceof Error ? err.message : 'Unable to save changes.';
-            showToast(message, 'error');
-          }
-          targetDoc = null;
         }
-      }
+      })();
 
-      inFlightSaveRef.current = false;
+      inFlightPromiseRef.current = run;
+      try {
+        await run;
+      } finally {
+        inFlightSaveRef.current = false;
+        inFlightPromiseRef.current = null;
+      }
     },
     [isDemo, showToast]
   );
+
+  const flushPendingSave = useCallback(async () => {
+    if (isDemo) {
+      return;
+    }
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      await commitSave(latestDocRef.current);
+      return;
+    }
+    if (inFlightPromiseRef.current) {
+      await inFlightPromiseRef.current;
+    }
+  }, [commitSave, isDemo]);
 
   const persistDocument = useCallback(
     (nextDoc: ProfileDocument, immediate: boolean = false) => {
@@ -450,32 +475,6 @@ export function ProfileView({
     showToast('Tile added');
   }
 
-  async function handleShare() {
-    const shareUrl = `${window.location.origin}/${doc.profile.handle}`;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-    } catch {
-      const textarea = document.createElement('textarea');
-      textarea.value = shareUrl;
-      textarea.setAttribute('readonly', 'true');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-    }
-
-    setCopiedShare(true);
-    showToast('Profile link copied');
-    if (shareTimerRef.current !== null) {
-      window.clearTimeout(shareTimerRef.current);
-    }
-    shareTimerRef.current = window.setTimeout(() => {
-      setCopiedShare(false);
-    }, 1800);
-  }
-
   async function handleResetDemo() {
     if (!isDemo) {
       return;
@@ -635,9 +634,9 @@ export function ProfileView({
             viewport={effectiveViewport}
             showViewportToggle={!isMobileViewport}
             isEditMode={activeEditMode}
-            copiedShare={copiedShare}
+            copiedShare={false}
             saveStatus={saveStatus}
-            onShare={() => void handleShare()}
+            onShare={() => setShareModalOpen(true)}
             onAddTile={handleOpenCreate}
             onChangeViewport={setEditorViewport}
             onToggleEditMode={() => {
@@ -648,6 +647,14 @@ export function ProfileView({
                 return !prev;
               });
             }}
+          />
+
+          <ShareModal
+            open={shareModalOpen}
+            doc={doc}
+            isDemo={isDemo}
+            onClose={() => setShareModalOpen(false)}
+            onBeforeDownload={flushPendingSave}
           />
 
           <TileEditorModal

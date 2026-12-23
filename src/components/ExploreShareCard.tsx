@@ -1,12 +1,21 @@
 import Link from 'next/link';
-import { Globe } from 'lucide-react';
+import { Globe, Mail } from 'lucide-react';
 import { DESKTOP_COLS, partitionIntoSections } from '@/lib/gridEngine';
 import { TemplateShowcase } from '@/lib/templates';
 import { PlatformId, Tile } from '@/types/kurotiles';
 import { BrandIcon } from './BrandIcon';
 
+export interface ShareCardPreviewProps {
+  displayName: string;
+  avatarUrl?: string | null;
+  tiles: Tile[];
+  interactive?: boolean;
+  className?: string;
+}
+
 interface ExploreShareCardProps {
   showcase: TemplateShowcase;
+  interactive?: boolean;
 }
 
 const STAGE_WIDTH = 644;
@@ -143,6 +152,7 @@ function renderMiniTile(item: MiniTileRect) {
           <img
             src={tile.content.imageUrl}
             alt={tile.content.title || 'Photo preview'}
+            referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
           />
         ) : null}
@@ -235,6 +245,22 @@ function renderMiniTile(item: MiniTileRect) {
     );
   }
 
+  const isEmailLink = (tile.content.url ?? '').trim().toLowerCase().startsWith('mailto:');
+  if (isEmailLink) {
+    const isSquare = w === 1 && h === 1;
+    return (
+      <div
+        key={tile.id}
+        style={{ ...posStyle, backgroundColor: '#18181B' }}
+        className={`absolute rounded-[10px] overflow-hidden flex text-white ${
+          isSquare ? 'items-center justify-center' : 'items-start justify-start p-2'
+        }`}
+      >
+        <Mail className={isSquare ? 'w-[18px] h-[18px]' : 'w-[16px] h-[16px]'} />
+      </div>
+    );
+  }
+
   const socialSurface = getSocialSurface(tile.content.platform);
   if (socialSurface && tile.content.platform) {
     const isSquare = w === 1 && h === 1;
@@ -257,6 +283,24 @@ function renderMiniTile(item: MiniTileRect) {
     );
   }
 
+  const coverImage = tile.content.previewImage || tile.content.coverImageUrl;
+  if (coverImage) {
+    return (
+      <div
+        key={tile.id}
+        style={posStyle}
+        className="absolute rounded-[10px] overflow-hidden bg-zinc-100 border border-black/6"
+      >
+        <img
+          src={coverImage}
+          alt={tile.content.title || 'Preview'}
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover"
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       key={tile.id}
@@ -273,42 +317,78 @@ function renderMiniTile(item: MiniTileRect) {
   );
 }
 
-export function ExploreShareCard({ showcase }: ExploreShareCardProps) {
-  const miniTiles = getMiniStageTiles(showcase.tiles);
+export function ShareCardPreview({
+  displayName,
+  avatarUrl,
+  tiles,
+  interactive = false,
+  className = '',
+}: ShareCardPreviewProps) {
+  const miniTiles = getMiniStageTiles(tiles);
+  const safeName = displayName.trim() || 'Kurotiles';
+
+  return (
+    <div
+      className={`rounded-[28px] bg-white border border-zinc-200/80 shadow-[0_2px_12px_rgba(0,0,0,0.04)] overflow-hidden aspect-[1200/630] flex ${
+        interactive
+          ? 'group-hover:shadow-[0_12px_32px_rgba(0,0,0,0.08)] group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-zinc-900 transition-all duration-200'
+          : ''
+      } ${className}`}
+    >
+      <div className="w-[38%] h-full px-[6%] py-[8%] flex flex-col justify-between min-w-0">
+        <div className="w-[46%] aspect-square rounded-full overflow-hidden bg-zinc-100 border border-black/6 shrink-0">
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={safeName}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-[#18181B] text-white font-bold text-sm">
+              {safeName.slice(0, 1).toUpperCase()}
+            </div>
+          )}
+        </div>
+
+        <p className="text-[17px] sm:text-[18px] lg:text-[16px] xl:text-[18px] font-extrabold tracking-[-0.03em] leading-[1.08] text-[#09090B] line-clamp-2">
+          {safeName}
+        </p>
+      </div>
+
+      <div className="w-[62%] h-full pt-[6.5%] pr-[4.5%] pl-[1%] relative overflow-hidden">
+        <div className="relative w-full aspect-[644/520]">
+          {miniTiles.map(renderMiniTile)}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-b from-white/0 via-white/85 to-white"
+        />
+      </div>
+    </div>
+  );
+}
+
+export function ExploreShareCard({ showcase, interactive = true }: ExploreShareCardProps) {
+  if (!interactive) {
+    return (
+      <ShareCardPreview
+        displayName={showcase.sampleName}
+        avatarUrl={showcase.sampleAvatar}
+        tiles={showcase.tiles}
+        interactive={false}
+      />
+    );
+  }
 
   return (
     <Link href={`/explore/${showcase.slug}`} className="group block focus:outline-none">
-      <div className="rounded-[28px] bg-white border border-zinc-200/80 shadow-[0_2px_12px_rgba(0,0,0,0.04)] group-hover:shadow-[0_12px_32px_rgba(0,0,0,0.08)] group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-zinc-900 transition-all duration-200 overflow-hidden aspect-[1200/630] flex">
-        <div className="w-[38%] h-full px-[6%] py-[8%] flex flex-col justify-between min-w-0">
-          <div className="w-[46%] aspect-square rounded-full overflow-hidden bg-zinc-100 border border-black/6 shrink-0">
-            {showcase.sampleAvatar ? (
-              <img
-                src={showcase.sampleAvatar}
-                alt={showcase.sampleName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-zinc-900 text-white font-bold text-sm">
-                {showcase.sampleName.slice(0, 1).toUpperCase()}
-              </div>
-            )}
-          </div>
-
-          <p className="text-[17px] sm:text-[18px] lg:text-[16px] xl:text-[18px] font-extrabold tracking-[-0.03em] leading-[1.08] text-[#09090B] line-clamp-2">
-            {showcase.sampleName}
-          </p>
-        </div>
-
-        <div className="w-[62%] h-full pt-[6.5%] pr-[4.5%] pl-[1%] relative overflow-hidden">
-          <div className="relative w-full aspect-[644/520]">
-            {miniTiles.map(renderMiniTile)}
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-b from-white/0 via-white/85 to-white"
-          />
-        </div>
-      </div>
+      <ShareCardPreview
+        displayName={showcase.sampleName}
+        avatarUrl={showcase.sampleAvatar}
+        tiles={showcase.tiles}
+        interactive
+      />
 
       <div className="mt-3.5 px-1">
         <p className="text-[13.5px] leading-[1.5] text-zinc-600 line-clamp-2">
