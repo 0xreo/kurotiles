@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { ReactNode, useRef, useState } from 'react';
 import { Camera, RotateCcw } from 'lucide-react';
 import { Profile, ViewportMode } from '../types/kurotiles';
 import { UploadProgressOverlay } from './UploadProgressOverlay';
@@ -12,6 +12,7 @@ interface ProfileSidebarProps {
   isDemo?: boolean;
   avatarPreviewUrl?: string | null;
   avatarUploadProgress?: number | null;
+  footerSlot?: ReactNode;
   onUpdateProfile: (patch: Partial<Profile>) => void;
   onUploadAvatar: (file: File) => Promise<void>;
   onResetDemo: () => void;
@@ -24,6 +25,7 @@ export function ProfileSidebar({
   isDemo = false,
   avatarPreviewUrl = null,
   avatarUploadProgress = null,
+  footerSlot,
   onUpdateProfile,
   onUploadAvatar,
   onResetDemo,
@@ -50,10 +52,13 @@ export function ProfileSidebar({
       className={
         isMobileFrame
           ? 'w-full flex flex-col items-start gap-4 mb-6'
-          : 'w-full lg:w-[340px] lg:shrink-0 lg:sticky lg:top-14 self-start flex flex-col items-start'
+          : footerSlot
+            ? 'w-full lg:w-[340px] lg:shrink-0 lg:sticky lg:top-16 lg:self-start lg:h-[calc(100vh-8rem)] lg:flex lg:flex-col lg:justify-between items-start gap-8'
+            : 'w-full lg:w-[340px] lg:shrink-0 lg:sticky lg:top-16 lg:self-start flex flex-col items-start'
       }
     >
-      <div className="relative group">
+      <div className={isMobileFrame ? 'w-full flex flex-col items-start gap-4' : 'w-full flex flex-col items-start'}>
+        <div className="relative group">
         <button
           type="button"
           onClick={() => {
@@ -162,6 +167,11 @@ export function ProfileSidebar({
             </>
           ) : null}
         </div>
+      ) : null}
+      </div>
+
+      {!isMobileFrame && footerSlot ? (
+        <div className="hidden lg:flex w-full pt-2">{footerSlot}</div>
       ) : null}
     </aside>
   );

@@ -31,7 +31,9 @@ import {
   resizeTileInSections,
 } from '../lib/gridEngine';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
+import { ProfileOwnerMenu } from './ProfileOwnerMenu';
 import { ProfileSidebar } from './ProfileSidebar';
+import { ProfileVisitorFooter } from './ProfileVisitorFooter';
 import { TileGrid } from './TileGrid';
 import { DockSaveStatus, FloatingDock } from './FloatingDock';
 import { SelectedTileBar } from './SelectedTileBar';
@@ -45,7 +47,6 @@ interface ProfileViewProps {
   currentUser: AuthUser | null;
   canEdit: boolean;
   onDocumentChange: (doc: ProfileDocument) => void;
-  onSignOut: () => Promise<void>;
 }
 
 interface ModalState {
@@ -77,7 +78,6 @@ export function ProfileView({
   currentUser,
   canEdit,
   onDocumentChange,
-  onSignOut,
 }: ProfileViewProps) {
   const [doc, setDoc] = useState<ProfileDocument>(initialDocument);
   const [editorViewport, setEditorViewport] = useState<ViewportMode>('desktop');
@@ -337,6 +337,8 @@ export function ProfileView({
   }, []);
 
   const activeEditMode = canEdit && isEditMode;
+  const isOwnerView = canEdit && !isDemo;
+  const showVisitorFooter = !canEdit && !isDemo;
 
   function handleUpdateProfile(patch: Partial<Profile>) {
     if (!canEdit) {
@@ -546,18 +548,20 @@ export function ProfileView({
 
   return (
     <div
-      className={`min-h-screen overflow-x-hidden ${
+      className={`min-h-screen overflow-x-clip ${
         !isMobileViewport && effectiveViewport === 'mobile' ? 'bg-zinc-50/70' : 'bg-white'
       } transition-colors duration-200`}
     >
       <Toast toast={toast} />
 
-      <SiteHeader
-        hideDemo={isDemo}
-        currentHandle={doc.profile.handle}
-        showDesktopSignOut
-        showGithub={false}
-      />
+      {isDemo ? (
+        <SiteHeader
+          hideDemo
+          currentHandle={doc.profile.handle}
+          showDesktopSignOut
+          showGithub={false}
+        />
+      ) : null}
 
       <main
         onClick={() => {
@@ -567,10 +571,10 @@ export function ProfileView({
         }}
         className={
           isMobileViewport
-            ? 'w-full max-w-[440px] mx-auto px-4 pt-6 pb-32'
+            ? `w-full max-w-[440px] mx-auto px-4 ${isDemo ? 'pt-6' : 'pt-10 sm:pt-12'} ${canEdit ? 'pb-32' : 'pb-12'}`
             : effectiveViewport === 'mobile'
-              ? 'min-h-[calc(100vh-56px)] flex flex-col items-center px-4 pt-6 pb-32'
-              : 'max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 pt-8 lg:pt-10 pb-32'
+              ? `min-h-[calc(100vh-56px)] flex flex-col items-center px-4 ${isDemo ? 'pt-6' : 'pt-10 sm:pt-12'} pb-32`
+              : `max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-10 ${isDemo ? 'pt-8 lg:pt-10' : 'pt-10 sm:pt-12 lg:pt-16'} ${canEdit ? 'pb-32' : 'pb-16'}`
         }
       >
         <div
@@ -590,6 +594,7 @@ export function ProfileView({
             isDemo={isDemo}
             avatarPreviewUrl={avatarPreviewUrl}
             avatarUploadProgress={avatarUploadProgress}
+            footerSlot={showVisitorFooter ? <ProfileVisitorFooter /> : undefined}
             onUpdateProfile={handleUpdateProfile}
             onUploadAvatar={handleUploadAvatar}
             onResetDemo={() => void handleResetDemo()}
@@ -616,6 +621,12 @@ export function ProfileView({
             />
           </section>
         </div>
+
+        {showVisitorFooter ? (
+          <div className="mt-12 mb-10 flex justify-center border-t border-zinc-100 pt-8 lg:hidden">
+            <ProfileVisitorFooter />
+          </div>
+        ) : null}
       </main>
 
       {canEdit ? (
@@ -640,6 +651,7 @@ export function ProfileView({
             isEditMode={activeEditMode}
             copiedShare={false}
             saveStatus={saveStatus}
+            leadingSlot={isOwnerView ? <ProfileOwnerMenu /> : undefined}
             onShare={() => {
               setShareModalTab('share');
               setShareModalOpen(true);

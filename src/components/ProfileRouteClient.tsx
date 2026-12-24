@@ -18,7 +18,7 @@ export function ProfileRouteClient({
   initialProfile,
   isDemo,
 }: ProfileRouteClientProps) {
-  const { currentUser, handleClaimFromNotFound, handleSignOut } = useAppSession();
+  const { currentUser, handleClaimFromNotFound } = useAppSession();
   const [activeProfile, setActiveProfile] = useState<ProfileDocument | null>(initialProfile);
   const [demoLoading, setDemoLoading] = useState(isDemo);
 
@@ -68,7 +68,6 @@ export function ProfileRouteClient({
         isDemo || Boolean(currentUser && activeProfile.profile.ownerId === currentUser.id)
       }
       onDocumentChange={setActiveProfile}
-      onSignOut={handleSignOut}
     />
   );
 }
