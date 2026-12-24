@@ -31,6 +31,7 @@ interface AvatarEditorModalProps {
   initialFile: File | null;
   currentAvatarUrl: string;
   displayName: string;
+  isDark?: boolean;
   onClose: () => void;
   onSaveCroppedFile: (file: File) => Promise<void>;
   onRemove: () => Promise<void>;
@@ -52,6 +53,7 @@ export function AvatarEditorModal({
   initialFile,
   currentAvatarUrl,
   displayName,
+  isDark = false,
   onClose,
   onSaveCroppedFile,
   onRemove,
@@ -225,14 +227,20 @@ export function AvatarEditorModal({
             onClose();
           }
         }}
-        className="absolute inset-0 bg-black/35 backdrop-blur-[2px]"
+        className={`absolute inset-0 backdrop-blur-[2px] ${isDark ? 'bg-black/65' : 'bg-black/35'}`}
       />
 
-      <div className="relative z-10 w-full sm:max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-white border border-black/8 shadow-2xl">
-        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-zinc-100">
+      <div
+        className={`relative z-10 w-full sm:max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl shadow-2xl ${
+          isDark
+            ? 'bg-[#141417] border border-white/[0.10] text-zinc-100'
+            : 'bg-white border border-black/8'
+        }`}
+      >
+        <div className={`flex items-center justify-between px-6 pt-5 pb-4 border-b ${isDark ? 'border-white/[0.08]' : 'border-zinc-100'}`}>
           <h2
             id="avatar-editor-title"
-            className="text-[17px] font-bold tracking-[-0.02em] text-zinc-900"
+            className={`text-[17px] font-bold tracking-[-0.02em] ${isDark ? 'text-white' : 'text-zinc-900'}`}
           >
             {mode === 'manage' ? 'Profile photo' : 'Crop photo'}
           </h2>
@@ -241,7 +249,11 @@ export function AvatarEditorModal({
             disabled={isBusy}
             onClick={onClose}
             aria-label="Close modal"
-            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer disabled:opacity-40"
+            className={`w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 ${
+              isDark
+                ? 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900'
+            }`}
           >
             <X className="w-4 h-4" />
           </button>
@@ -269,11 +281,21 @@ export function AvatarEditorModal({
               onDrop={handleDrop}
               className={`rounded-2xl border-2 border-dashed p-6 flex flex-col items-center justify-center gap-3 transition-colors ${
                 isDraggingOver
-                  ? 'border-[#6366F1] bg-indigo-50/40'
-                  : 'border-zinc-200 bg-zinc-50/60'
+                  ? isDark
+                    ? 'border-[#6366F1] bg-indigo-500/15'
+                    : 'border-[#6366F1] bg-indigo-50/40'
+                  : isDark
+                    ? 'border-white/15 bg-white/[0.03]'
+                    : 'border-zinc-200 bg-zinc-50/60'
               }`}
             >
-              <div className="w-36 h-36 rounded-full overflow-hidden border border-zinc-200/80 shadow-sm bg-white flex items-center justify-center">
+              <div
+                className={`w-36 h-36 rounded-full overflow-hidden shadow-sm flex items-center justify-center ${
+                  isDark
+                    ? 'border border-white/15 bg-[#1C1C21]'
+                    : 'border border-zinc-200/80 bg-white'
+                }`}
+              >
                 {currentAvatarUrl ? (
                   <img
                     src={currentAvatarUrl}
@@ -282,12 +304,12 @@ export function AvatarEditorModal({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <span className="text-4xl font-bold text-zinc-700">
+                  <span className={`text-4xl font-bold ${isDark ? 'text-zinc-200' : 'text-zinc-700'}`}>
                     {initialLetter}
                   </span>
                 )}
               </div>
-              <p className="text-[12px] font-medium text-zinc-500">
+              <p className={`text-[12px] font-medium ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
                 Drop a new image here or choose one below
               </p>
             </div>
@@ -295,7 +317,11 @@ export function AvatarEditorModal({
             {error ? (
               <p
                 role="alert"
-                className="text-[12.5px] font-medium text-rose-600 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-100"
+                className={`text-[12.5px] font-medium px-3.5 py-2 rounded-xl border ${
+                  isDark
+                    ? 'text-rose-300 bg-rose-500/15 border-rose-500/30'
+                    : 'text-rose-600 bg-rose-50 border-rose-100'
+                }`}
               >
                 {error}
               </p>
@@ -306,7 +332,11 @@ export function AvatarEditorModal({
                 type="button"
                 disabled={isBusy}
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full py-3 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                className={`w-full py-3 px-4 rounded-2xl text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 ${
+                  isDark
+                    ? 'bg-white hover:bg-zinc-200 text-zinc-950'
+                    : 'bg-zinc-900 hover:bg-zinc-800 text-white'
+                }`}
               >
                 <Upload className="w-4 h-4" />
                 <span>Upload new photo</span>
@@ -316,7 +346,11 @@ export function AvatarEditorModal({
                 type="button"
                 disabled={isBusy}
                 onClick={() => void handleRemovePhoto()}
-                className="w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-600 text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className={`w-full py-2.5 px-4 rounded-2xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 ${
+                  isDark
+                    ? 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/30 text-rose-300'
+                    : 'bg-rose-50 hover:bg-rose-100 border-rose-200/80 text-rose-600'
+                }`}
               >
                 {isRemoving ? (
                   <>
@@ -356,7 +390,7 @@ export function AvatarEditorModal({
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-3">
-                <ZoomOut className="w-4 h-4 text-zinc-400 shrink-0" />
+                <ZoomOut className={`w-4 h-4 shrink-0 ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`} />
                 <input
                   type="range"
                   min={1}
@@ -366,11 +400,11 @@ export function AvatarEditorModal({
                   disabled={isBusy}
                   onChange={(event) => setZoom(Number(event.target.value))}
                   aria-label="Zoom image"
-                  className="flex-1 accent-zinc-900 cursor-pointer"
+                  className={`flex-1 cursor-pointer ${isDark ? 'accent-white' : 'accent-zinc-900'}`}
                 />
-                <ZoomIn className="w-4 h-4 text-zinc-400 shrink-0" />
+                <ZoomIn className={`w-4 h-4 shrink-0 ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`} />
               </div>
-              <p className="text-center text-[11.5px] font-medium text-zinc-400">
+              <p className={`text-center text-[11.5px] font-medium ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>
                 Drag or pinch to frame
               </p>
             </div>
@@ -378,7 +412,11 @@ export function AvatarEditorModal({
             {error ? (
               <p
                 role="alert"
-                className="text-[12.5px] font-medium text-rose-600 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-100"
+                className={`text-[12.5px] font-medium px-3.5 py-2 rounded-xl border ${
+                  isDark
+                    ? 'text-rose-300 bg-rose-500/15 border-rose-500/30'
+                    : 'text-rose-600 bg-rose-50 border-rose-100'
+                }`}
               >
                 {error}
               </p>
@@ -389,7 +427,11 @@ export function AvatarEditorModal({
                 type="button"
                 disabled={isBusy}
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-3 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50"
+                className={`px-4 py-3 rounded-2xl text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 ${
+                  isDark
+                    ? 'bg-white/[0.08] hover:bg-white/[0.14] text-zinc-200'
+                    : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800'
+                }`}
               >
                 Choose different
               </button>
@@ -397,7 +439,11 @@ export function AvatarEditorModal({
                 type="button"
                 disabled={isBusy || !cropSrc || !croppedAreaPixels}
                 onClick={() => void handleSaveCrop()}
-                className="flex-1 py-3 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                className={`flex-1 py-3 px-4 rounded-2xl text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 ${
+                  isDark
+                    ? 'bg-white hover:bg-zinc-200 text-zinc-950'
+                    : 'bg-zinc-900 hover:bg-zinc-800 text-white'
+                }`}
               >
                 {isSaving ? (
                   <>

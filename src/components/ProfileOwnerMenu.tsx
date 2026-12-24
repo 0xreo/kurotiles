@@ -30,7 +30,7 @@ function KurotilesMiniMark() {
   );
 }
 
-export function ProfileOwnerMenu() {
+export function ProfileOwnerMenu({ isDark = false }: { isDark?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -93,16 +93,20 @@ export function ProfileOwnerMenu() {
         aria-expanded={open}
         title="Navigation menu"
         className={`inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium transition-colors cursor-pointer shrink-0 ${
-          open
-            ? 'bg-zinc-100 text-zinc-950'
-            : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
+          isDark
+            ? open
+              ? 'bg-white/15 text-white'
+              : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+            : open
+              ? 'bg-zinc-100 text-zinc-950'
+              : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
         }`}
       >
         <KurotilesMiniMark />
         <ChevronUp
-          className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-150 ${
-            open ? 'rotate-180' : ''
-          }`}
+          className={`w-3.5 h-3.5 transition-transform duration-150 ${
+            isDark ? 'text-zinc-400' : 'text-zinc-400'
+          } ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -110,15 +114,23 @@ export function ProfileOwnerMenu() {
         <div
           role="menu"
           aria-label="Account navigation"
-          className="absolute bottom-full left-0 mb-3 w-48 rounded-2xl border border-zinc-200/80 bg-white/95 p-1.5 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.12)] z-50"
+          className={`absolute bottom-full left-0 mb-3 w-48 rounded-2xl p-1.5 backdrop-blur-md z-50 ${
+            isDark
+              ? 'border border-white/12 bg-[#141417]/95 shadow-[0_12px_32px_rgba(0,0,0,0.5)]'
+              : 'border border-zinc-200/80 bg-white/95 shadow-[0_12px_32px_rgba(0,0,0,0.12)]'
+          }`}
         >
           <Link
             href="/"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="min-h-[38px] px-2.5 rounded-xl flex items-center gap-2.5 text-[13px] font-medium text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 transition-colors"
+            className={`min-h-[38px] px-2.5 rounded-xl flex items-center gap-2.5 text-[13px] font-medium transition-colors ${
+              isDark
+                ? 'text-zinc-200 hover:bg-white/10 hover:text-white'
+                : 'text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950'
+            }`}
           >
-            <Home className="h-4 w-4 text-zinc-400 shrink-0" />
+            <Home className={`h-4 w-4 shrink-0 ${isDark ? 'text-zinc-400' : 'text-zinc-400'}`} />
             <span>Home</span>
           </Link>
 
@@ -126,7 +138,11 @@ export function ProfileOwnerMenu() {
             href="/templates"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="min-h-[38px] px-2.5 rounded-xl flex items-center gap-2.5 text-[13px] font-medium text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 transition-colors"
+            className={`min-h-[38px] px-2.5 rounded-xl flex items-center gap-2.5 text-[13px] font-medium transition-colors ${
+              isDark
+                ? 'text-zinc-200 hover:bg-white/10 hover:text-white'
+                : 'text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950'
+            }`}
           >
             <LayoutGrid className="h-4 w-4 text-zinc-400 shrink-0" />
             <span>Templates</span>
@@ -136,20 +152,29 @@ export function ProfileOwnerMenu() {
             href="/showcase"
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="min-h-[38px] px-2.5 rounded-xl flex items-center gap-2.5 text-[13px] font-medium text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950 transition-colors"
+            className={`min-h-[38px] px-2.5 rounded-xl flex items-center gap-2.5 text-[13px] font-medium transition-colors ${
+              isDark
+                ? 'text-zinc-200 hover:bg-white/10 hover:text-white'
+                : 'text-zinc-700 hover:bg-zinc-100/80 hover:text-zinc-950'
+            }`}
           >
             <Compass className="h-4 w-4 text-zinc-400 shrink-0" />
             <span>Showcase</span>
           </Link>
 
-          <div className="my-1 border-t border-zinc-100" role="separator" />
+          <div
+            className={`my-1 border-t ${isDark ? 'border-white/10' : 'border-zinc-100'}`}
+            role="separator"
+          />
 
           <button
             type="button"
             role="menuitem"
             disabled={isLoggingOut}
             onClick={() => void handleSignOut()}
-            className="w-full min-h-[38px] px-2.5 rounded-xl flex items-center gap-2.5 text-[13px] font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+            className={`w-full min-h-[38px] px-2.5 rounded-xl flex items-center gap-2.5 text-[13px] font-medium transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait ${
+              isDark ? 'text-rose-400 hover:bg-rose-500/15' : 'text-red-600 hover:bg-red-50'
+            }`}
           >
             <LogOut className="h-4 w-4 shrink-0" />
             <span>{isLoggingOut ? 'Logging out...' : 'Log out'}</span>

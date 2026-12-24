@@ -27,8 +27,8 @@ export function Toast({ toast }: ToastProps) {
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium shadow-lg border ${
               toast.tone === 'error'
-                ? 'bg-zinc-900 text-white border-zinc-800'
-                : 'bg-zinc-900 text-white border-zinc-800'
+                ? 'bg-zinc-900 text-white border-zinc-800 dark:bg-zinc-800 dark:border-white/15'
+                : 'bg-zinc-900 text-white border-zinc-800 dark:bg-zinc-800 dark:border-white/15'
             }`}
           >
             {toast.tone === 'error' ? (

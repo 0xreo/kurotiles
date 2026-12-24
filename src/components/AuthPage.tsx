@@ -33,10 +33,10 @@ export function AuthPage({ onSignIn }: AuthPageProps) {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#FAFAFB] flex flex-col items-center justify-center px-5 py-10 relative">
+    <div className="min-h-screen w-full bg-[#FAFAFB] dark:bg-[#09090B] flex flex-col items-center justify-center px-5 py-10 relative">
       <Link
         href="/"
-        className="absolute top-6 left-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-zinc-500 hover:text-zinc-900 transition-colors"
+        className="absolute top-6 left-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Back</span>
@@ -46,14 +46,14 @@ export function AuthPage({ onSignIn }: AuthPageProps) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        className="w-full max-w-[400px] rounded-[28px] bg-white border border-black/6 shadow-[0_18px_50px_rgba(0,0,0,0.06)] p-8"
+        className="w-full max-w-[400px] rounded-[28px] bg-white dark:bg-[#131316] border border-black/6 dark:border-white/[0.08] shadow-[0_18px_50px_rgba(0,0,0,0.06)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.65)] p-8"
       >
         <div className="flex flex-col items-center text-center">
           <KurotilesLogo size="md" />
-          <h1 className="mt-5 text-[24px] font-extrabold tracking-[-0.03em] text-[#0F0F11]">
+          <h1 className="mt-5 text-[24px] font-extrabold tracking-[-0.03em] text-[#0F0F11] dark:text-zinc-50">
             Welcome to Kurotiles
           </h1>
-          <p className="mt-1.5 text-[14px] text-zinc-500">
+          <p className="mt-1.5 text-[14px] text-zinc-500 dark:text-zinc-400">
             Sign in to claim your link and build your grid.
           </p>
         </div>
@@ -63,7 +63,7 @@ export function AuthPage({ onSignIn }: AuthPageProps) {
             type="button"
             disabled={submitting !== null}
             onClick={() => void handleProviderSignIn('google')}
-            className="w-full py-3 px-4 rounded-[14px] bg-white border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 text-[14px] font-semibold text-zinc-900 flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+            className="w-full py-3 px-4 rounded-[14px] bg-white border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 dark:bg-[#18181D] dark:border-white/12 dark:hover:border-white/25 dark:hover:bg-[#202026] text-[14px] font-semibold text-zinc-900 dark:text-zinc-100 flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
           >
             {submitting === 'google' ? (
               <>
@@ -99,7 +99,7 @@ export function AuthPage({ onSignIn }: AuthPageProps) {
             type="button"
             disabled={submitting !== null}
             onClick={() => void handleProviderSignIn('github')}
-            className="w-full py-3 px-4 rounded-[14px] bg-zinc-900 hover:bg-zinc-800 text-white text-[14px] font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+            className="w-full py-3 px-4 rounded-[14px] bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-[14px] font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
           >
             {submitting === 'github' ? (
               <>
@@ -116,16 +116,16 @@ export function AuthPage({ onSignIn }: AuthPageProps) {
         </div>
 
         {error ? (
-          <p role="alert" className="mt-4 text-center text-[12.5px] font-medium text-rose-600">
+          <p role="alert" className="mt-4 text-center text-[12.5px] font-medium text-rose-600 dark:text-rose-400">
             {error}
           </p>
         ) : null}
 
-        <p className="mt-6 text-center text-[12px] text-zinc-400">
+        <p className="mt-6 text-center text-[12px] text-zinc-400 dark:text-zinc-500">
           Just exploring?{' '}
           <Link
             href={`/${DEMO_HANDLE}`}
-            className="text-zinc-600 font-medium hover:text-zinc-900 underline underline-offset-2"
+            className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-50 font-medium underline underline-offset-2"
           >
             View the demo page
           </Link>

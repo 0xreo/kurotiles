@@ -13,6 +13,8 @@ import {
   Pencil,
   Check,
   Share2,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { TileType, ViewportMode } from '../types/kurotiles';
 
@@ -22,6 +24,7 @@ interface FloatingDockProps {
   viewport: ViewportMode;
   showViewportToggle?: boolean;
   isEditMode: boolean;
+  isDark?: boolean;
   copiedShare: boolean;
   saveStatus?: DockSaveStatus;
   leadingSlot?: ReactNode;
@@ -29,6 +32,7 @@ interface FloatingDockProps {
   onAddTile: (type: TileType) => void;
   onChangeViewport: (mode: ViewportMode) => void;
   onToggleEditMode: () => void;
+  onToggleTheme?: (triggerEl: HTMLElement) => void;
 }
 
 const ADD_ACTIONS: Array<{ type: TileType; label: string; icon: React.ReactNode }> = [
@@ -43,6 +47,7 @@ export function FloatingDock({
   viewport,
   showViewportToggle = true,
   isEditMode,
+  isDark = false,
   copiedShare,
   saveStatus = 'idle',
   leadingSlot,
@@ -50,17 +55,20 @@ export function FloatingDock({
   onAddTile,
   onChangeViewport,
   onToggleEditMode,
+  onToggleTheme,
 }: FloatingDockProps) {
+  const dividerClass = isDark ? 'w-px h-6 bg-white/10 mx-0.5 shrink-0' : 'w-px h-6 bg-black/10 mx-0.5 shrink-0';
+
   return (
     <nav
       aria-label="Kurotiles workspace toolbar"
       className="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-16px)]"
     >
-      <div className="kuro-dock rounded-2xl px-1.5 sm:px-2 py-1.5 flex items-center gap-1 sm:gap-1.5">
+      <div className={`${isDark ? 'kuro-dock-dark' : 'kuro-dock'} rounded-2xl px-1.5 sm:px-2 py-1.5 flex items-center gap-1 sm:gap-1.5`}>
         {leadingSlot ? (
           <div className="flex items-center gap-1 shrink-0">
             {leadingSlot}
-            <span className="h-5 w-px bg-zinc-200/80 mx-0.5 shrink-0" aria-hidden="true" />
+            <span className={`h-5 w-px mx-0.5 shrink-0 ${isDark ? 'bg-white/12' : 'bg-zinc-200/80'}`} aria-hidden="true" />
           </div>
         ) : null}
 
@@ -80,7 +88,7 @@ export function FloatingDock({
             <span className="hidden sm:inline">{copiedShare ? 'Copied' : 'Share'}</span>
           </button>
 
-          <span className="w-px h-6 bg-black/10 mx-0.5 shrink-0" aria-hidden="true" />
+          <span className={dividerClass} aria-hidden="true" />
 
           <div className="flex items-center gap-0.5 shrink-0">
             {ADD_ACTIONS.map((action) => (
@@ -90,18 +98,24 @@ export function FloatingDock({
                 onClick={() => onAddTile(action.type)}
                 title={action.label}
                 aria-label={action.label}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl inline-flex items-center justify-center text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 transition-colors cursor-pointer"
+                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer ${
+                  isDark
+                    ? 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                    : 'text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950'
+                }`}
               >
                 {action.icon}
               </button>
             ))}
           </div>
 
-          <span className="w-px h-6 bg-black/10 mx-0.5 shrink-0" aria-hidden="true" />
+          <span className={dividerClass} aria-hidden="true" />
 
           {showViewportToggle ? (
             <div
-              className="flex items-center gap-0.5 p-0.5 rounded-xl bg-zinc-100/90 shrink-0"
+              className={`flex items-center gap-0.5 p-0.5 rounded-xl shrink-0 ${
+                isDark ? 'bg-white/[0.08]' : 'bg-zinc-100/90'
+              }`}
               role="group"
               aria-label="Viewport preview"
             >
@@ -113,8 +127,12 @@ export function FloatingDock({
                 aria-pressed={viewport === 'desktop'}
                 className={`w-8 h-8 rounded-[10px] inline-flex items-center justify-center transition-colors cursor-pointer ${
                   viewport === 'desktop'
-                    ? 'bg-zinc-900 text-white shadow-xs'
-                    : 'text-zinc-500 hover:text-zinc-900'
+                    ? isDark
+                      ? 'bg-white text-zinc-950 shadow-xs'
+                      : 'bg-zinc-900 text-white shadow-xs'
+                    : isDark
+                      ? 'text-zinc-400 hover:text-white'
+                      : 'text-zinc-500 hover:text-zinc-900'
                 }`}
               >
                 <Monitor className="w-4 h-4" />
@@ -127,13 +145,34 @@ export function FloatingDock({
                 aria-pressed={viewport === 'mobile'}
                 className={`w-8 h-8 rounded-[10px] inline-flex items-center justify-center transition-colors cursor-pointer ${
                   viewport === 'mobile'
-                    ? 'bg-zinc-900 text-white shadow-xs'
-                    : 'text-zinc-500 hover:text-zinc-900'
+                    ? isDark
+                      ? 'bg-white text-zinc-950 shadow-xs'
+                      : 'bg-zinc-900 text-white shadow-xs'
+                    : isDark
+                      ? 'text-zinc-400 hover:text-white'
+                      : 'text-zinc-500 hover:text-zinc-900'
                 }`}
               >
                 <Smartphone className="w-4 h-4" />
               </button>
             </div>
+          ) : null}
+
+          {onToggleTheme ? (
+            <button
+              type="button"
+              onClick={(event) => onToggleTheme(event.currentTarget)}
+              aria-label="Toggle page theme"
+              aria-pressed={isDark}
+              title="Switch page theme"
+              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                isDark
+                  ? 'bg-white/[0.08] text-amber-300 hover:bg-white/[0.14]'
+                  : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 hover:text-zinc-950'
+              }`}
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
           ) : null}
 
           <button
@@ -144,8 +183,12 @@ export function FloatingDock({
             title={isEditMode ? 'Preview' : 'Edit'}
             className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               isEditMode
-                ? 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200'
-                : 'bg-zinc-900 text-white hover:bg-zinc-800'
+                ? isDark
+                  ? 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.14]'
+                  : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200'
+                : isDark
+                  ? 'bg-white text-zinc-950 hover:bg-zinc-200'
+                  : 'bg-zinc-900 text-white hover:bg-zinc-800'
             }`}
           >
             {isEditMode ? (
@@ -164,10 +207,16 @@ export function FloatingDock({
             <span
               className={`px-2 text-[11.5px] font-medium whitespace-nowrap shrink-0 ${
                 saveStatus === 'error'
-                  ? 'text-rose-600'
+                  ? isDark
+                    ? 'text-rose-400'
+                    : 'text-rose-600'
                   : saveStatus === 'saving'
-                    ? 'text-zinc-400'
-                    : 'text-emerald-600'
+                    ? isDark
+                      ? 'text-zinc-400'
+                      : 'text-zinc-400'
+                    : isDark
+                      ? 'text-emerald-400'
+                      : 'text-emerald-600'
               }`}
             >
               {saveStatus === 'saving'

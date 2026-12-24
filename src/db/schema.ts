@@ -1,5 +1,5 @@
 import { index, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
-import { ShowcaseCategory, ShowcaseStatus, Tile } from '@/types/kurotiles';
+import { ProfileTheme, ShowcaseCategory, ShowcaseStatus, Tile } from '@/types/kurotiles';
 import { user } from './auth-schema';
 
 export * from './auth-schema';
@@ -17,6 +17,7 @@ export const profiles = pgTable(
     bio: text('bio').notNull().default(''),
     avatarUrl: text('avatar_url'),
     tiles: jsonb('tiles').$type<Tile[]>().notNull().default([]),
+    theme: text('theme').$type<ProfileTheme>().notNull().default('light'),
     showcaseStatus: text('showcase_status')
       .$type<ShowcaseStatus>()
       .notNull()

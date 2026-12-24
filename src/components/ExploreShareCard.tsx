@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { Globe, Mail } from 'lucide-react';
 import { DESKTOP_COLS, partitionIntoSections } from '@/lib/gridEngine';
 import { TemplateShowcase } from '@/lib/templates';
-import { PlatformId, Tile } from '@/types/kurotiles';
+import { PlatformId, ProfileTheme, Tile } from '@/types/kurotiles';
 import { BrandIcon } from './BrandIcon';
 
 export interface ShareCardPreviewProps {
   displayName: string;
   avatarUrl?: string | null;
   tiles: Tile[];
+  theme?: ProfileTheme;
   interactive?: boolean;
   className?: string;
 }
@@ -75,10 +76,67 @@ function getMiniStageTiles(tiles: Tile[]): MiniTileRect[] {
   return result;
 }
 
-function getSocialSurface(platform: PlatformId | undefined): {
+function getSocialSurface(
+  platform: PlatformId | undefined,
+  isDark = false
+): {
   backgroundColor?: string;
   backgroundImage?: string;
 } | null {
+  if (isDark) {
+    switch (platform) {
+      case 'instagram':
+        return {
+          backgroundColor: '#131316',
+          backgroundImage:
+            'linear-gradient(135deg, rgba(217, 46, 139, 0.22) 0%, rgba(199, 44, 148, 0.10) 100%)',
+        };
+      case 'x':
+      case 'tiktok':
+        return { backgroundColor: '#18181C' };
+      case 'youtube':
+        return {
+          backgroundColor: '#131316',
+          backgroundImage:
+            'linear-gradient(135deg, rgba(255, 0, 0, 0.20) 0%, rgba(255, 0, 0, 0.08) 100%)',
+        };
+      case 'spotify':
+        return {
+          backgroundColor: '#131316',
+          backgroundImage:
+            'linear-gradient(180deg, rgba(30, 215, 96, 0.20) 0%, rgba(29, 185, 84, 0.08) 100%)',
+        };
+      case 'linkedin':
+        return {
+          backgroundColor: '#131316',
+          backgroundImage:
+            'linear-gradient(135deg, rgba(10, 102, 194, 0.24) 0%, rgba(10, 102, 194, 0.10) 100%)',
+        };
+      case 'github':
+        return { backgroundColor: '#18181D' };
+      case 'discord':
+        return {
+          backgroundColor: '#131316',
+          backgroundImage:
+            'linear-gradient(135deg, rgba(88, 101, 242, 0.24) 0%, rgba(88, 101, 242, 0.10) 100%)',
+        };
+      case 'substack':
+        return {
+          backgroundColor: '#131316',
+          backgroundImage:
+            'linear-gradient(135deg, rgba(255, 103, 25, 0.22) 0%, rgba(255, 103, 25, 0.08) 100%)',
+        };
+      case 'dribbble':
+        return {
+          backgroundColor: '#131316',
+          backgroundImage:
+            'linear-gradient(135deg, rgba(234, 76, 137, 0.22) 0%, rgba(234, 76, 137, 0.08) 100%)',
+        };
+      default:
+        return null;
+    }
+  }
+
   switch (platform) {
     case 'instagram':
       return { backgroundImage: 'linear-gradient(135deg, #D92E8B 0%, #C72C94 100%)' };
@@ -105,7 +163,10 @@ function getSocialSurface(platform: PlatformId | undefined): {
   }
 }
 
-function getTextNoteClasses(tile: Tile): {
+function getTextNoteClasses(
+  tile: Tile,
+  isDark = false
+): {
   bg: string;
   text: string;
   muted: string;
@@ -115,6 +176,23 @@ function getTextNoteClasses(tile: Tile): {
     tile.content.tone === 'dark'
       ? 'black'
       : tile.content.tone || tile.content.noteTone || 'white';
+
+  if (isDark) {
+    switch (effectiveTone) {
+      case 'black':
+        return { bg: '#F4F4F5', text: '#09090B', muted: '#52525B', border: '#E4E4E7' };
+      case 'cream':
+        return { bg: '#1C1811', text: '#FDE68A', muted: '#D4A853', border: 'rgba(253,230,138,0.14)' };
+      case 'blue':
+        return { bg: '#101A29', text: '#E0F2FE', muted: '#93C5FD', border: 'rgba(147,197,253,0.14)' };
+      case 'pink':
+        return { bg: '#22121A', text: '#FCE7F3', muted: '#F9A8D4', border: 'rgba(249,168,212,0.14)' };
+      case 'mint':
+        return { bg: '#102117', text: '#DCFCE7', muted: '#86EFAC', border: 'rgba(134,239,172,0.14)' };
+      default:
+        return { bg: '#141417', text: '#FAFAFA', muted: '#A1A1AA', border: 'rgba(255,255,255,0.08)' };
+    }
+  }
 
   switch (effectiveTone) {
     case 'black':
@@ -132,7 +210,7 @@ function getTextNoteClasses(tile: Tile): {
   }
 }
 
-function renderMiniTile(item: MiniTileRect) {
+function renderMiniTile(item: MiniTileRect, isDark: boolean) {
   const { tile, w, h, leftPct, topPct, widthPct, heightPct } = item;
   const posStyle = {
     left: `${leftPct}%`,
@@ -146,7 +224,9 @@ function renderMiniTile(item: MiniTileRect) {
       <div
         key={tile.id}
         style={posStyle}
-        className="absolute rounded-[10px] overflow-hidden bg-zinc-100 border border-black/6"
+        className={`absolute rounded-[10px] overflow-hidden border ${
+          isDark ? 'bg-[#131316] border-white/[0.08]' : 'bg-zinc-100 border-black/6'
+        }`}
       >
         {tile.content.imageUrl ? (
           <img
@@ -165,33 +245,42 @@ function renderMiniTile(item: MiniTileRect) {
       <div
         key={tile.id}
         style={posStyle}
-        className="absolute rounded-[10px] overflow-hidden bg-[#F3F4F6] border border-black/6"
+        className={`absolute rounded-[10px] overflow-hidden border ${
+          isDark ? 'bg-[#16171B] border-white/[0.08]' : 'bg-[#F3F4F6] border-black/6'
+        }`}
       >
         <svg viewBox="0 0 320 180" className="w-full h-full" preserveAspectRatio="xMidYMid slice">
-          <rect width="320" height="180" fill="#F3F4F6" />
-          <rect x="20" y="14" width="76" height="48" rx="10" fill="#CBEAC0" />
-          <rect x="218" y="18" width="84" height="58" rx="12" fill="#CBEAC0" />
-          <rect x="148" y="114" width="96" height="54" rx="10" fill="#CBEAC0" />
+          <rect width="320" height="180" fill={isDark ? '#16171B' : '#F3F4F6'} />
+          <rect x="20" y="14" width="76" height="48" rx="10" fill={isDark ? '#19261E' : '#CBEAC0'} />
+          <rect x="218" y="18" width="84" height="58" rx="12" fill={isDark ? '#19261E' : '#CBEAC0'} />
+          <rect x="148" y="114" width="96" height="54" rx="10" fill={isDark ? '#19261E' : '#CBEAC0'} />
           <path
             d="M-20 132 C 60 112, 130 144, 210 100 S 290 66, 350 84"
             fill="none"
-            stroke="#A5D8FA"
+            stroke={isDark ? '#132234' : '#A5D8FA'}
             strokeWidth="26"
             strokeLinecap="round"
           />
-          <path d="M0 54 L320 44" stroke="#FFFFFF" strokeWidth="8" />
-          <path d="M0 108 L320 118" stroke="#FFFFFF" strokeWidth="7" />
-          <path d="M96 0 L84 180" stroke="#FFFFFF" strokeWidth="8" />
-          <path d="M206 0 L218 180" stroke="#FFFFFF" strokeWidth="8" />
-          <circle cx="160" cy="90" r="24" fill="#3B82F6" fillOpacity="0.18" />
-          <circle cx="160" cy="90" r="10" fill="#3B82F6" stroke="#FFFFFF" strokeWidth="3.5" />
+          <path d="M0 54 L320 44" stroke={isDark ? '#262830' : '#FFFFFF'} strokeWidth="8" />
+          <path d="M0 108 L320 118" stroke={isDark ? '#262830' : '#FFFFFF'} strokeWidth="7" />
+          <path d="M96 0 L84 180" stroke={isDark ? '#262830' : '#FFFFFF'} strokeWidth="8" />
+          <path d="M206 0 L218 180" stroke={isDark ? '#262830' : '#FFFFFF'} strokeWidth="8" />
+          <circle cx="160" cy="90" r="24" fill={isDark ? '#6366F1' : '#3B82F6'} fillOpacity="0.22" />
+          <circle
+            cx="160"
+            cy="90"
+            r="10"
+            fill={isDark ? '#6366F1' : '#3B82F6'}
+            stroke={isDark ? '#FAFAFA' : '#FFFFFF'}
+            strokeWidth="3.5"
+          />
         </svg>
       </div>
     );
   }
 
   if (tile.type === 'text') {
-    const tone = getTextNoteClasses(tile);
+    const tone = getTextNoteClasses(tile, isDark);
     if (tile.content.variant === 'quote') {
       return (
         <div
@@ -253,15 +342,15 @@ function renderMiniTile(item: MiniTileRect) {
         key={tile.id}
         style={{ ...posStyle, backgroundColor: '#18181B' }}
         className={`absolute rounded-[10px] overflow-hidden flex text-white ${
-          isSquare ? 'items-center justify-center' : 'items-start justify-start p-2'
-        }`}
+          isDark ? 'border border-white/[0.09]' : ''
+        } ${isSquare ? 'items-center justify-center' : 'items-start justify-start p-2'}`}
       >
         <Mail className={isSquare ? 'w-[18px] h-[18px]' : 'w-[16px] h-[16px]'} />
       </div>
     );
   }
 
-  const socialSurface = getSocialSurface(tile.content.platform);
+  const socialSurface = getSocialSurface(tile.content.platform, isDark);
   if (socialSurface && tile.content.platform) {
     const isSquare = w === 1 && h === 1;
     return (
@@ -272,8 +361,8 @@ function renderMiniTile(item: MiniTileRect) {
           ...socialSurface,
         }}
         className={`absolute rounded-[10px] overflow-hidden flex text-white ${
-          isSquare ? 'items-center justify-center' : 'items-start justify-start p-2'
-        }`}
+          isDark ? 'border border-white/[0.09]' : ''
+        } ${isSquare ? 'items-center justify-center' : 'items-start justify-start p-2'}`}
       >
         <BrandIcon
           platform={tile.content.platform}
@@ -289,7 +378,9 @@ function renderMiniTile(item: MiniTileRect) {
       <div
         key={tile.id}
         style={posStyle}
-        className="absolute rounded-[10px] overflow-hidden bg-zinc-100 border border-black/6"
+        className={`absolute rounded-[10px] overflow-hidden border ${
+          isDark ? 'bg-[#131316] border-white/[0.08]' : 'bg-zinc-100 border-black/6'
+        }`}
       >
         <img
           src={coverImage}
@@ -305,12 +396,22 @@ function renderMiniTile(item: MiniTileRect) {
     <div
       key={tile.id}
       style={posStyle}
-      className="absolute rounded-[10px] bg-white border border-zinc-200/90 p-2 overflow-hidden flex flex-col justify-between"
+      className={`absolute rounded-[10px] border p-2 overflow-hidden flex flex-col justify-between ${
+        isDark ? 'bg-[#131316] border-white/[0.08]' : 'bg-white border-zinc-200/90'
+      }`}
     >
-      <span className="w-4 h-4 rounded-[5px] bg-[#09090B] text-white inline-flex items-center justify-center shrink-0">
+      <span
+        className={`w-4 h-4 rounded-[5px] inline-flex items-center justify-center shrink-0 ${
+          isDark ? 'bg-[#27272A] text-white' : 'bg-[#09090B] text-white'
+        }`}
+      >
         <Globe className="w-2.5 h-2.5" strokeWidth={2.2} />
       </span>
-      <span className="text-[7.5px] font-bold leading-[1.2] text-[#09090B] line-clamp-2">
+      <span
+        className={`text-[7.5px] font-bold leading-[1.2] line-clamp-2 ${
+          isDark ? 'text-[#FAFAFA]' : 'text-[#09090B]'
+        }`}
+      >
         {tile.content.title}
       </span>
     </div>
@@ -321,22 +422,34 @@ export function ShareCardPreview({
   displayName,
   avatarUrl,
   tiles,
+  theme = 'light',
   interactive = false,
   className = '',
 }: ShareCardPreviewProps) {
+  const isDark = theme === 'dark';
   const miniTiles = getMiniStageTiles(tiles);
   const safeName = displayName.trim() || 'Kurotiles';
 
   return (
     <div
-      className={`rounded-[28px] bg-white border border-zinc-200/80 shadow-[0_2px_12px_rgba(0,0,0,0.04)] overflow-hidden aspect-[1200/630] flex ${
+      className={`rounded-[28px] overflow-hidden aspect-[1200/630] flex ${
+        isDark
+          ? 'bg-[#09090B] border border-white/[0.10] shadow-[0_2px_14px_rgba(0,0,0,0.4)]'
+          : 'bg-white border border-zinc-200/80 shadow-[0_2px_12px_rgba(0,0,0,0.04)]'
+      } ${
         interactive
-          ? 'group-hover:shadow-[0_12px_32px_rgba(0,0,0,0.08)] group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-zinc-900 transition-all duration-200'
+          ? isDark
+            ? 'group-hover:shadow-[0_12px_32px_rgba(0,0,0,0.55)] group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-white transition-all duration-200'
+            : 'group-hover:shadow-[0_12px_32px_rgba(0,0,0,0.08)] group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-zinc-900 transition-all duration-200'
           : ''
       } ${className}`}
     >
       <div className="w-[38%] h-full px-[6%] py-[8%] flex flex-col justify-between min-w-0">
-        <div className="w-[46%] aspect-square rounded-full overflow-hidden bg-zinc-100 border border-black/6 shrink-0">
+        <div
+          className={`w-[46%] aspect-square rounded-full overflow-hidden border shrink-0 ${
+            isDark ? 'bg-[#18181B] border-white/10' : 'bg-zinc-100 border-black/6'
+          }`}
+        >
           {avatarUrl ? (
             <img
               src={avatarUrl}
@@ -351,18 +464,26 @@ export function ShareCardPreview({
           )}
         </div>
 
-        <p className="text-[17px] sm:text-[18px] lg:text-[16px] xl:text-[18px] font-extrabold tracking-[-0.03em] leading-[1.08] text-[#09090B] line-clamp-2">
+        <p
+          className={`text-[17px] sm:text-[18px] lg:text-[16px] xl:text-[18px] font-extrabold tracking-[-0.03em] leading-[1.08] line-clamp-2 ${
+            isDark ? 'text-[#FAFAFA]' : 'text-[#09090B]'
+          }`}
+        >
           {safeName}
         </p>
       </div>
 
       <div className="w-[62%] h-full pt-[6.5%] pr-[4.5%] pl-[1%] relative overflow-hidden">
         <div className="relative w-full aspect-[644/520]">
-          {miniTiles.map(renderMiniTile)}
+          {miniTiles.map((item) => renderMiniTile(item, isDark))}
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-b from-white/0 via-white/85 to-white"
+          className={`pointer-events-none absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-b ${
+            isDark
+              ? 'from-[#09090B]/0 via-[#09090B]/85 to-[#09090B]'
+              : 'from-white/0 via-white/85 to-white'
+          }`}
         />
       </div>
     </div>
@@ -388,17 +509,18 @@ export function ExploreShareCard({ showcase, interactive = true }: ExploreShareC
         avatarUrl={showcase.sampleAvatar}
         tiles={showcase.tiles}
         interactive
+        className="dark:ring-1 dark:ring-white/[0.08]"
       />
 
       <div className="mt-3.5 px-1">
-        <p className="text-[13.5px] leading-[1.5] text-zinc-600 line-clamp-2">
+        <p className="text-[13.5px] leading-[1.5] text-zinc-600 dark:text-zinc-400 line-clamp-2">
           {showcase.sampleBio}
         </p>
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[12px]">
-          <span className="font-medium text-zinc-400">
+          <span className="font-medium text-zinc-400 dark:text-zinc-500">
             {showcase.name} · {showcase.category}
           </span>
-          <span className="font-semibold text-zinc-700 group-hover:text-[#6C7CFF] transition-colors">
+          <span className="font-semibold text-zinc-700 group-hover:text-[#6C7CFF] dark:text-zinc-300 dark:group-hover:text-[#6366F1] transition-colors">
             Use template →
           </span>
         </div>

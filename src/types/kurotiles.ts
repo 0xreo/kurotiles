@@ -4,6 +4,8 @@ export type TileSize = '1x1' | '2x1' | '1x2' | '2x2' | '4x1';
 
 export type ViewportMode = 'desktop' | 'mobile';
 
+export type ProfileTheme = 'light' | 'dark';
+
 export type ShowcaseStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
 export type ShowcaseCategory =
@@ -90,6 +92,7 @@ export interface Profile {
 export interface ProfileDocument {
   profile: Profile;
   tiles: Tile[];
+  theme?: ProfileTheme;
 }
 
 export type AuthProvider = 'google' | 'github';

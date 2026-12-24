@@ -15,6 +15,7 @@ export function createSeedProfile(): ProfileDocument {
       avatarUrl: AVATAR_IMAGE,
       updatedAt: '2026-12-20T00:00:00.000Z',
     },
+    theme: 'light',
     tiles: [
       {
         id: 'tile-desk-photo',

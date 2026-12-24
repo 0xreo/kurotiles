@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AppSessionProvider } from '@/components/AppSessionProvider';
 import { NavigationProgress } from '@/components/NavigationProgress';
+import { ThemeProvider } from '@/components/ThemeProvider';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -34,9 +35,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="bg-white text-zinc-900 antialiased selection:bg-zinc-900 selection:text-white">
-        <NavigationProgress />
-        <AppSessionProvider>{children}</AppSessionProvider>
+      <body className="bg-white text-zinc-950 dark:bg-[#09090B] dark:text-zinc-50 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950">
+        <ThemeProvider>
+          <NavigationProgress />
+          <AppSessionProvider>{children}</AppSessionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

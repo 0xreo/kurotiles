@@ -20,6 +20,7 @@ export default async function ShowcasePage() {
       bio: profiles.bio,
       avatarUrl: profiles.avatarUrl,
       tiles: profiles.tiles,
+      theme: profiles.theme,
       showcaseCategory: profiles.showcaseCategory,
       showcaseTagline: profiles.showcaseTagline,
     })
@@ -34,6 +35,7 @@ export default async function ShowcasePage() {
     bio: row.bio,
     avatarUrl: row.avatarUrl ?? '',
     tiles: row.tiles,
+    theme: row.theme === 'dark' ? 'dark' : 'light',
     showcaseCategory: row.showcaseCategory ?? null,
     showcaseTagline: row.showcaseTagline ?? null,
   }));

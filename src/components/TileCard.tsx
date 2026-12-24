@@ -13,6 +13,7 @@ import { MapTileContent } from './MapTileContent';
 interface TileCardProps {
   tile: Tile;
   viewport: ViewportMode;
+  isDark?: boolean;
   isEditMode: boolean;
   isMobileViewport?: boolean;
   isSelected?: boolean;
@@ -28,14 +29,76 @@ interface TileCardProps {
   onInlineTitleChange: (tileId: string, title: string) => void;
 }
 
-const NOTE_TONE_STYLES: Record<NoteTone, { bg: string; text: string; muted: string; border: string; isDark: boolean }> = {
-  white: { bg: '#FFFFFF', text: '#0F0F11', muted: '#52525B', border: '#E4E4E7', isDark: false },
-  blue: { bg: '#F0F7FF', text: '#0F172A', muted: '#475569', border: 'rgba(0,0,0,0.06)', isDark: false },
-  pink: { bg: '#FFF0F5', text: '#18181B', muted: '#52525B', border: 'rgba(0,0,0,0.06)', isDark: false },
-  mint: { bg: '#F0FDF4', text: '#052E16', muted: '#166534', border: 'rgba(0,0,0,0.06)', isDark: false },
-  cream: { bg: '#FDF9E7', text: '#1C1917', muted: '#78716C', border: '#EFE6C4', isDark: false },
-  black: { bg: '#09090B', text: '#FFFFFF', muted: '#A1A1AA', border: '#27272A', isDark: true },
+const NOTE_TONE_STYLES_LIGHT: Record<
+  NoteTone,
+  { bg: string; text: string; muted: string; border: string; isInvertedDark: boolean }
+> = {
+  white: { bg: '#FFFFFF', text: '#0F0F11', muted: '#52525B', border: '#E4E4E7', isInvertedDark: false },
+  blue: { bg: '#F0F7FF', text: '#0F172A', muted: '#475569', border: 'rgba(0,0,0,0.06)', isInvertedDark: false },
+  pink: { bg: '#FFF0F5', text: '#18181B', muted: '#52525B', border: 'rgba(0,0,0,0.06)', isInvertedDark: false },
+  mint: { bg: '#F0FDF4', text: '#052E16', muted: '#166534', border: 'rgba(0,0,0,0.06)', isInvertedDark: false },
+  cream: { bg: '#FDF9E7', text: '#1C1917', muted: '#78716C', border: '#EFE6C4', isInvertedDark: false },
+  black: { bg: '#09090B', text: '#FFFFFF', muted: '#A1A1AA', border: '#27272A', isInvertedDark: true },
 };
+
+const NOTE_TONE_STYLES_DARK: Record<
+  NoteTone,
+  { bg: string; text: string; muted: string; border: string; isInvertedDark: boolean }
+> = {
+  white: {
+    bg: '#141417',
+    text: '#F4F4F5',
+    muted: '#A1A1AA',
+    border: 'rgba(255,255,255,0.08)',
+    isInvertedDark: false,
+  },
+  blue: {
+    bg: '#141820',
+    text: '#F4F4F5',
+    muted: '#94A3B8',
+    border: 'rgba(96,165,250,0.16)',
+    isInvertedDark: false,
+  },
+  pink: {
+    bg: '#1C1419',
+    text: '#F4F4F5',
+    muted: '#D4A5BD',
+    border: 'rgba(244,114,182,0.16)',
+    isInvertedDark: false,
+  },
+  mint: {
+    bg: '#121B16',
+    text: '#ECFDF5',
+    muted: '#86EFAC',
+    border: 'rgba(52,211,153,0.16)',
+    isInvertedDark: false,
+  },
+  cream: {
+    bg: '#1C1811',
+    text: '#F5E9C8',
+    muted: '#B8A88A',
+    border: 'rgba(253,230,138,0.12)',
+    isInvertedDark: false,
+  },
+  black: {
+    bg: '#F4F4F5',
+    text: '#09090B',
+    muted: '#52525B',
+    border: '#E4E4E7',
+    isInvertedDark: true,
+  },
+};
+
+function hexToRgba(hex: string, alpha: number): string | null {
+  const clean = hex.replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return null;
+  }
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 function resolveNoteTone(tile: Tile): NoteTone {
   if (tile.content.tone === 'dark') {
@@ -72,12 +135,26 @@ function SizeIcon({ size }: { size: TileSize }) {
   }
 }
 
-function SafeImage({ src, alt, className }: { src: string; alt: string; className: string }) {
+function SafeImage({
+  src,
+  alt,
+  className,
+  isDark = false,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+  isDark?: boolean;
+}) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
     return (
-      <div className={`${className} flex items-center justify-center bg-zinc-100 text-zinc-400`}>
+      <div
+        className={`${className} flex items-center justify-center ${
+          isDark ? 'bg-[#1C1C21] text-zinc-600' : 'bg-zinc-100 text-zinc-400'
+        }`}
+      >
         <ImageIcon className="w-6 h-6" />
       </div>
     );
@@ -101,17 +178,23 @@ function FaviconBadge({
   platform,
   iconBg,
   iconColor,
+  isDark = false,
 }: {
   faviconUrl?: string;
   platform: NonNullable<Tile['content']['platform']>;
   iconBg: string;
   iconColor: string;
+  isDark?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
 
   if (platform === 'website' && faviconUrl && !failed) {
     return (
-      <span className="w-10 h-10 rounded-[12px] bg-white border border-black/8 inline-flex items-center justify-center shadow-xs shrink-0 overflow-hidden">
+      <span
+        className={`w-10 h-10 rounded-[12px] inline-flex items-center justify-center shadow-xs shrink-0 overflow-hidden border ${
+          isDark ? 'bg-[#1C1C21] border-white/10' : 'bg-white border-black/8'
+        }`}
+      >
         <img
           src={faviconUrl}
           alt=""
@@ -125,9 +208,11 @@ function FaviconBadge({
     );
   }
 
+  const resolvedIconBg = isDark && iconBg === '#18181B' ? '#27272A' : iconBg;
+
   return (
     <span
-      style={{ backgroundColor: iconBg, color: iconColor }}
+      style={{ backgroundColor: resolvedIconBg, color: iconColor }}
       className="w-10 h-10 rounded-[12px] inline-flex items-center justify-center shadow-xs shrink-0"
     >
       <BrandIcon platform={platform} className="w-5 h-5" />
@@ -138,6 +223,7 @@ function FaviconBadge({
 export function TileCard({
   tile,
   viewport,
+  isDark = false,
   isEditMode,
   isMobileViewport = false,
   isSelected = false,
@@ -205,11 +291,15 @@ export function TileCard({
         onClick={(event) => event.stopPropagation()}
         style={{ touchAction: 'none' }}
         aria-label={`Drag ${tile.content.title || 'tile'}`}
-        className={`w-8 h-8 rounded-full bg-white/90 backdrop-blur-md border border-black/10 shadow-sm text-zinc-600 flex items-center justify-center cursor-grab active:cursor-grabbing transition-opacity ${
+        className={`w-8 h-8 rounded-full backdrop-blur-md border shadow-sm flex items-center justify-center cursor-grab active:cursor-grabbing transition-opacity ${
+          isDark
+            ? 'bg-[#18181C]/90 border-white/15 text-zinc-300'
+            : 'bg-white/90 border-black/10 text-zinc-600'
+        } ${
           tile.type === 'section'
             ? 'shrink-0 ml-2'
             : 'absolute top-2.5 right-2.5 z-30'
-        } ${isSelected ? 'opacity-100 ring-1 ring-indigo-500/30' : 'opacity-80'}`}
+        } ${isSelected ? 'opacity-100 ring-1 ring-indigo-500/40' : 'opacity-80'}`}
       >
         <GripVertical className="w-4 h-4" />
       </button>
@@ -287,7 +377,11 @@ export function TileCard({
         <div
           className={`w-full h-full ${
             tile.type === 'section' ? 'rounded-2xl' : 'rounded-3xl'
-          } bg-zinc-100/80 border-2 border-dashed border-zinc-300/80`}
+          } border-2 border-dashed ${
+            isDark
+              ? 'bg-zinc-900/70 border-white/15'
+              : 'bg-zinc-100/80 border-zinc-300/80'
+          }`}
           aria-hidden="true"
         />
       </div>
@@ -301,16 +395,26 @@ export function TileCard({
         onPointerDown={handlePointerDown}
         onClick={handleTileClick}
         className={`group/tile flex items-end pb-1.5 hover:z-30 focus-within:z-30 ${
-          isEditMode ? 'select-none' : ''
-        } ${
-          isOverlay ? 'cursor-grabbing bg-white/95 rounded-2xl px-3' : isEditMode ? 'cursor-grab active:cursor-grabbing' : ''
+          isDark ? 'border-b border-[#27272A]' : ''
+        } ${isEditMode ? 'select-none' : ''} ${
+          isOverlay
+            ? `cursor-grabbing rounded-2xl px-3 ${
+                isDark ? 'bg-[#141417]/95' : 'bg-white/95'
+              }`
+            : isEditMode
+              ? 'cursor-grab active:cursor-grabbing'
+              : ''
         } ${isEditMode && !isOverlay && isSelected ? 'ring-2 ring-indigo-500/40 rounded-2xl px-2' : ''}`}
         data-testid={`tile-${tile.id}`}
       >
         <div className="relative flex items-center w-full">
           {isEditMode && !isMobileViewport && !isOverlay ? (
             <span
-              className="hidden sm:flex absolute -left-6 top-1/2 -translate-y-1/2 p-1 rounded-md text-zinc-300 hover:text-zinc-700 opacity-0 group-hover/tile:opacity-100 transition-opacity shrink-0"
+              className={`hidden sm:flex absolute -left-6 top-1/2 -translate-y-1/2 p-1 rounded-md opacity-0 group-hover/tile:opacity-100 transition-opacity shrink-0 ${
+                isDark
+                  ? 'text-zinc-600 hover:text-zinc-300'
+                  : 'text-zinc-300 hover:text-zinc-700'
+              }`}
               aria-hidden="true"
             >
               <GripVertical className="w-4 h-4" />
@@ -325,10 +429,18 @@ export function TileCard({
               onPointerDown={(event) => event.stopPropagation()}
               aria-label={`Section title ${tile.content.title}`}
               placeholder="Section title"
-              className="w-full bg-transparent text-[19px] font-bold tracking-[-0.025em] text-[#0F0F11] rounded-lg px-1.5 py-0.5 -mx-1.5 border border-transparent hover:border-zinc-200 focus:border-zinc-300 focus:bg-zinc-50 focus:outline-none transition-colors"
+              className={`w-full bg-transparent text-[19px] font-bold tracking-[-0.025em] rounded-lg px-1.5 py-0.5 -mx-1.5 border border-transparent focus:outline-none transition-colors ${
+                isDark
+                  ? 'text-[#F4F4F5] hover:border-white/15 focus:border-white/25 focus:bg-white/[0.04]'
+                  : 'text-[#0F0F11] hover:border-zinc-200 focus:border-zinc-300 focus:bg-zinc-50'
+              }`}
             />
           ) : (
-            <h2 className="text-[19px] font-bold tracking-[-0.025em] text-[#0F0F11] truncate">
+            <h2
+              className={`text-[19px] font-bold tracking-[-0.025em] truncate ${
+                isDark ? 'text-[#F4F4F5]' : 'text-[#0F0F11]'
+              }`}
+            >
               {tile.content.title}
             </h2>
           )}
@@ -357,10 +469,18 @@ export function TileCard({
     );
   }
 
-  const wrapInteractiveCard = (body: React.ReactNode, customBg?: string, isDarkCard = false) => {
-    const className = `w-full h-full rounded-[24px] overflow-hidden relative ${
-      isDarkCard ? 'kuro-tile-dark' : 'kuro-tile'
-    } ${
+  const wrapInteractiveCard = (
+    body: React.ReactNode,
+    customStyle?: React.CSSProperties,
+    isDarkCard = false
+  ) => {
+    const surfaceClasses = isDark
+      ? 'border border-white/[0.08] transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 hover:border-white/[0.15]'
+      : isDarkCard
+        ? 'kuro-tile-dark'
+        : 'kuro-tile';
+
+    const className = `w-full h-full rounded-[24px] overflow-hidden relative ${surfaceClasses} ${
       isEditMode && !isOverlay && isSelected ? 'ring-2 ring-indigo-500/40' : ''
     } ${
       isOverlay
@@ -378,8 +498,10 @@ export function TileCard({
           href={safeHref}
           target={safeHref.startsWith('mailto:') ? undefined : '_blank'}
           rel={safeHref.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
-          style={customBg ? { backgroundColor: customBg } : undefined}
-          className={`${className} block focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2`}
+          style={customStyle}
+          className={`${className} block focus:outline-none focus-visible:ring-2 ${
+            isDark ? 'focus-visible:ring-white/40' : 'focus-visible:ring-zinc-900'
+          } focus-visible:ring-offset-2`}
         >
           {body}
         </a>
@@ -387,10 +509,7 @@ export function TileCard({
     }
 
     return (
-      <div
-        style={customBg ? { backgroundColor: customBg } : undefined}
-        className={className}
-      >
+      <div style={customStyle} className={className}>
         {body}
       </div>
     );
@@ -403,10 +522,17 @@ export function TileCard({
           src={tile.content.imageUrl || ''}
           alt={tile.content.caption || tile.content.title || 'Photo tile'}
           className="w-full h-full object-cover"
+          isDark={isDark}
         />
         {tile.content.caption ? (
           <div className="absolute bottom-3 left-3 right-3 pointer-events-none flex">
-            <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/88 backdrop-blur-md text-[12px] font-semibold text-zinc-900 shadow-sm border border-black/5 truncate max-w-full">
+            <span
+              className={`inline-flex items-center px-3 py-1.5 rounded-full backdrop-blur-md text-[12px] font-semibold shadow-sm border truncate max-w-full ${
+                isDark
+                  ? 'bg-[#09090B]/80 text-[#FAFAFA] border-white/10'
+                  : 'bg-white/88 text-zinc-900 border-black/5'
+              }`}
+            >
               {tile.content.caption}
             </span>
           </div>
@@ -423,7 +549,7 @@ export function TileCard({
         data-testid={`tile-${tile.id}`}
         data-size={effectiveSize}
       >
-        {wrapInteractiveCard(body, '#F4F4F5')}
+        {wrapInteractiveCard(body, { backgroundColor: isDark ? '#131316' : '#F4F4F5' })}
         {renderMobileDragHandle()}
         {renderToolbar()}
       </div>
@@ -437,6 +563,7 @@ export function TileCard({
         latitude={tile.content.latitude ?? 22.5726}
         longitude={tile.content.longitude ?? 88.3639}
         zoom={tile.content.zoom ?? 11}
+        isDark={isDark}
       />
     );
 
@@ -449,7 +576,7 @@ export function TileCard({
         data-testid={`tile-${tile.id}`}
         data-size={effectiveSize}
       >
-        {wrapInteractiveCard(body, '#EDF4EA')}
+        {wrapInteractiveCard(body, { backgroundColor: isDark ? '#16171B' : '#EDF4EA' })}
         {renderMobileDragHandle()}
         {renderToolbar()}
       </div>
@@ -458,8 +585,9 @@ export function TileCard({
 
   if (tile.type === 'text') {
     const tone = resolveNoteTone(tile);
-    const palette = NOTE_TONE_STYLES[tone];
+    const palette = isDark ? NOTE_TONE_STYLES_DARK[tone] : NOTE_TONE_STYLES_LIGHT[tone];
     const isWide = effectiveSize === '2x1' || effectiveSize === '4x1';
+    const useDarkButtonStyle = isDark ? !palette.isInvertedDark : palette.isInvertedDark;
 
     if (tile.content.variant === 'quote') {
       const quoteSizeClass =
@@ -473,8 +601,10 @@ export function TileCard({
 
       const quoteBody = (
         <div
-          style={{ borderColor: palette.border }}
-          className="w-full h-full p-5 flex flex-col justify-between border rounded-[24px]"
+          style={{ borderColor: isDark ? undefined : palette.border }}
+          className={`w-full h-full p-5 flex flex-col justify-between rounded-[24px] ${
+            isDark ? '' : 'border'
+          }`}
         >
           <div className="min-w-0">
             <span style={{ color: palette.muted }} className="inline-flex opacity-70">
@@ -505,7 +635,7 @@ export function TileCard({
               {safeHref ? (
                 <span
                   className={`w-8 h-8 rounded-full inline-flex items-center justify-center border shrink-0 ${
-                    palette.isDark
+                    useDarkButtonStyle
                       ? 'border-white/25 text-white bg-white/5'
                       : 'border-black/10 text-zinc-700 bg-black/[0.03]'
                   }`}
@@ -527,7 +657,11 @@ export function TileCard({
           data-testid={`tile-${tile.id}`}
           data-size={effectiveSize}
         >
-          {wrapInteractiveCard(quoteBody, palette.bg, palette.isDark)}
+          {wrapInteractiveCard(
+            quoteBody,
+            { backgroundColor: palette.bg, borderColor: palette.border },
+            palette.isInvertedDark
+          )}
           {renderMobileDragHandle()}
           {renderToolbar()}
         </div>
@@ -537,12 +671,12 @@ export function TileCard({
     const body = (
       <div
         className={`w-full h-full p-5 flex ${
-          isWide && palette.isDark
+          isWide && palette.isInvertedDark
             ? 'items-center justify-between gap-4'
             : 'flex-col justify-between'
         }`}
       >
-        <div className={isWide && palette.isDark ? 'min-w-0 flex-1' : 'min-w-0'}>
+        <div className={isWide && palette.isInvertedDark ? 'min-w-0 flex-1' : 'min-w-0'}>
           <p
             style={{ color: palette.text }}
             className={`font-bold tracking-[-0.025em] leading-[1.2] text-balance ${
@@ -568,10 +702,10 @@ export function TileCard({
         </div>
 
         {safeHref ? (
-          <div className={isWide && palette.isDark ? 'shrink-0' : 'flex justify-end'}>
+          <div className={isWide && palette.isInvertedDark ? 'shrink-0' : 'flex justify-end'}>
             <span
               className={`w-9 h-9 rounded-full inline-flex items-center justify-center border ${
-                palette.isDark
+                useDarkButtonStyle
                   ? 'border-white/25 text-white bg-white/5'
                   : 'border-black/10 text-zinc-700 bg-black/[0.03]'
               }`}
@@ -592,7 +726,11 @@ export function TileCard({
         data-testid={`tile-${tile.id}`}
         data-size={effectiveSize}
       >
-        {wrapInteractiveCard(body, palette.bg, palette.isDark)}
+        {wrapInteractiveCard(
+          body,
+          { backgroundColor: palette.bg, borderColor: palette.border },
+          palette.isInvertedDark
+        )}
         {renderMobileDragHandle()}
         {renderToolbar()}
       </div>
@@ -602,6 +740,17 @@ export function TileCard({
   const platformId = tile.content.platform || 'website';
   const meta = PLATFORM_REGISTRY[platformId];
   const cardTint = tile.content.backgroundTint || meta.defaultTint;
+  const darkTintWash =
+    platformId !== 'website' ? hexToRgba(meta.iconBg, 0.12) : null;
+  const linkCardStyle: React.CSSProperties = isDark
+    ? {
+        backgroundColor: '#131316',
+        backgroundImage: darkTintWash
+          ? `linear-gradient(135deg, ${darkTintWash} 0%, rgba(19, 19, 22, 0) 75%)`
+          : undefined,
+      }
+    : { backgroundColor: cardTint };
+
   const actionLabel = tile.content.actionLabel || meta.actionLabel;
   const previewImages = tile.content.previewImages?.filter(Boolean) || [];
   const coverImage = tile.content.previewImage || tile.content.coverImageUrl;
@@ -612,17 +761,29 @@ export function TileCard({
       platform={platformId}
       iconBg={meta.iconBg}
       iconColor={meta.iconColor}
+      isDark={isDark}
     />
   );
 
+  const isNeutralDarkAction =
+    isDark && (platformId === 'website' || platformId === 'github');
   const actionButton = (
     <span
-      style={{ backgroundColor: meta.buttonBg, color: meta.buttonText }}
+      style={{
+        backgroundColor: isNeutralDarkAction ? '#27272A' : meta.buttonBg,
+        color: isNeutralDarkAction ? '#E4E4E7' : meta.buttonText,
+      }}
       className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-[12px] font-semibold leading-none whitespace-nowrap shrink-0 shadow-xs"
     >
       {actionLabel}
     </span>
   );
+
+  const titleColorClass = isDark ? 'text-[#FAFAFA]' : 'text-[#0F0F11]';
+  const subtitleColorClass = isDark ? 'text-[#A1A1AA]' : 'text-[#52525B]';
+  const imageFrameClass = isDark
+    ? 'border-white/[0.08] bg-[#1C1C21]'
+    : 'border-black/5 bg-white';
 
   let linkBody: React.ReactNode;
 
@@ -633,10 +794,10 @@ export function TileCard({
           <div className="flex items-start gap-3 min-w-0">
             {badge}
             <div className="min-w-0 pt-0.5">
-              <p className="text-[17px] font-bold tracking-[-0.02em] text-[#0F0F11] leading-tight truncate">
+              <p className={`text-[17px] font-bold tracking-[-0.02em] leading-tight truncate ${titleColorClass}`}>
                 {tile.content.title}
               </p>
-              <p className="mt-1 text-[13px] text-[#52525B] line-clamp-2 leading-[1.4]">
+              <p className={`mt-1 text-[13px] line-clamp-2 leading-[1.4] ${subtitleColorClass}`}>
                 {tile.content.subtitle || tile.content.handle || meta.hostLabel}
               </p>
             </div>
@@ -644,8 +805,8 @@ export function TileCard({
           {actionButton}
         </div>
 
-        <div className="flex-1 min-h-0 rounded-[16px] overflow-hidden border border-black/5 bg-white">
-          <SafeImage src={coverImage} alt={tile.content.title} className="w-full h-full object-cover" />
+        <div className={`flex-1 min-h-0 rounded-[16px] overflow-hidden border ${imageFrameClass}`}>
+          <SafeImage src={coverImage} alt={tile.content.title} className="w-full h-full object-cover" isDark={isDark} />
         </div>
       </div>
     );
@@ -655,10 +816,10 @@ export function TileCard({
         <div className="flex flex-col items-start gap-2.5 min-w-0">
           {badge}
           <div className="min-w-0 w-full">
-            <p className="text-[14px] font-bold tracking-[-0.015em] text-[#0F0F11] leading-snug truncate">
+            <p className={`text-[14px] font-bold tracking-[-0.015em] leading-snug truncate ${titleColorClass}`}>
               {tile.content.title}
             </p>
-            <p className="mt-0.5 text-[12px] text-[#52525B] truncate">
+            <p className={`mt-0.5 text-[12px] truncate ${subtitleColorClass}`}>
               {tile.content.handle || tile.content.subtitle || meta.hostLabel}
             </p>
           </div>
@@ -670,15 +831,15 @@ export function TileCard({
             {previewImages.slice(0, 4).map((src, index) => (
               <div
                 key={`${tile.id}-img-${index}`}
-                className="aspect-square rounded-[10px] overflow-hidden bg-white border border-black/5"
+                className={`aspect-square rounded-[10px] overflow-hidden border ${imageFrameClass}`}
               >
-                <SafeImage src={src} alt={`${tile.content.title} preview ${index + 1}`} className="w-full h-full object-cover" />
+                <SafeImage src={src} alt={`${tile.content.title} preview ${index + 1}`} className="w-full h-full object-cover" isDark={isDark} />
               </div>
             ))}
           </div>
         ) : coverImage ? (
-          <div className="w-full h-36 rounded-[14px] overflow-hidden bg-white border border-black/5 mt-auto">
-            <SafeImage src={coverImage} alt={tile.content.title} className="w-full h-full object-cover" />
+          <div className={`w-full h-36 rounded-[14px] overflow-hidden border mt-auto ${imageFrameClass}`}>
+            <SafeImage src={coverImage} alt={tile.content.title} className="w-full h-full object-cover" isDark={isDark} />
           </div>
         ) : null}
       </div>
@@ -690,18 +851,18 @@ export function TileCard({
           <div className="flex items-start gap-3 min-w-0">
             {badge}
             <div className="min-w-0">
-              <p className="text-[15px] font-bold tracking-[-0.02em] text-[#0F0F11] truncate">
+              <p className={`text-[15px] font-bold tracking-[-0.02em] truncate ${titleColorClass}`}>
                 {tile.content.title}
               </p>
-              <p className="mt-0.5 text-[12.5px] text-[#52525B] line-clamp-2 leading-[1.35]">
+              <p className={`mt-0.5 text-[12.5px] line-clamp-2 leading-[1.35] ${subtitleColorClass}`}>
                 {tile.content.subtitle || tile.content.handle || meta.hostLabel}
               </p>
             </div>
           </div>
           <div className="flex items-center">{actionButton}</div>
         </div>
-        <div className="w-[42%] h-full rounded-[14px] overflow-hidden border border-black/5 bg-white shrink-0">
-          <SafeImage src={coverImage} alt={tile.content.title} className="w-full h-full object-cover" />
+        <div className={`w-[42%] h-full rounded-[14px] overflow-hidden border shrink-0 ${imageFrameClass}`}>
+          <SafeImage src={coverImage} alt={tile.content.title} className="w-full h-full object-cover" isDark={isDark} />
         </div>
       </div>
     ) : (
@@ -709,10 +870,10 @@ export function TileCard({
         <div className="flex items-center gap-3.5 min-w-0">
           {badge}
           <div className="min-w-0">
-            <p className="text-[15.5px] font-bold tracking-[-0.02em] text-[#0F0F11] truncate">
+            <p className={`text-[15.5px] font-bold tracking-[-0.02em] truncate ${titleColorClass}`}>
               {tile.content.title}
             </p>
-            <p className="mt-0.5 text-[13px] text-[#52525B] truncate">
+            <p className={`mt-0.5 text-[13px] truncate ${subtitleColorClass}`}>
               {tile.content.subtitle || tile.content.handle || meta.hostLabel}
             </p>
           </div>
@@ -726,10 +887,10 @@ export function TileCard({
         <div className="flex flex-col items-start gap-2.5 min-w-0">
           {badge}
           <div className="min-w-0 w-full">
-            <p className="text-[14px] font-bold tracking-[-0.015em] text-[#0F0F11] leading-snug truncate">
+            <p className={`text-[14px] font-bold tracking-[-0.015em] leading-snug truncate ${titleColorClass}`}>
               {tile.content.title}
             </p>
-            <p className="mt-0.5 text-[12px] text-[#52525B] truncate">
+            <p className={`mt-0.5 text-[12px] truncate ${subtitleColorClass}`}>
               {tile.content.handle || tile.content.subtitle || meta.hostLabel}
             </p>
           </div>
@@ -747,7 +908,7 @@ export function TileCard({
       data-testid={`tile-${tile.id}`}
       data-size={effectiveSize}
     >
-      {wrapInteractiveCard(linkBody, cardTint)}
+      {wrapInteractiveCard(linkBody, linkCardStyle)}
       {renderMobileDragHandle()}
       {renderToolbar()}
     </div>

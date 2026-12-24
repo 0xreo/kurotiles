@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen w-full bg-[#FAFAFB]" />}>
+    <Suspense fallback={<div className="min-h-screen w-full bg-[#FAFAFB] dark:bg-[#09090B]" />}>
       <AuthRouteClient />
     </Suspense>
   );

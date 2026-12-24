@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
       bio: parsed.data.bio,
       avatarUrl: parsed.data.avatarUrl ?? null,
       tiles: parsed.data.tiles,
+      theme: parsed.data.theme,
     })
     .returning({
       id: profiles.id,
@@ -63,6 +64,7 @@ export async function POST(request: NextRequest) {
       bio: profiles.bio,
       avatarUrl: profiles.avatarUrl,
       tiles: profiles.tiles,
+      theme: profiles.theme,
       showcaseStatus: profiles.showcaseStatus,
       showcaseCategory: profiles.showcaseCategory,
       showcaseTagline: profiles.showcaseTagline,

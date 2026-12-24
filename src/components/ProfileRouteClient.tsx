@@ -45,8 +45,8 @@ export function ProfileRouteClient({
 
   if (demoLoading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="w-6 h-6 rounded-full border-2 border-zinc-200 border-t-zinc-900 animate-spin" />
+      <div className="min-h-screen bg-white dark:bg-[#09090B] flex items-center justify-center">
+        <div className="w-6 h-6 rounded-full border-2 border-zinc-200 border-t-zinc-900 dark:border-zinc-800 dark:border-t-zinc-100 animate-spin" />
       </div>
     );
   }

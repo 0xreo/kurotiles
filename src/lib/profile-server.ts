@@ -21,6 +21,7 @@ export const getProfileByUsername = cache(
         bio: profiles.bio,
         avatarUrl: profiles.avatarUrl,
         tiles: profiles.tiles,
+        theme: profiles.theme,
         updatedAt: profiles.updatedAt,
       })
       .from(profiles)
@@ -42,6 +43,7 @@ export const getProfileByUsername = cache(
         updatedAt: row.updatedAt.toISOString(),
       },
       tiles: row.tiles,
+      theme: row.theme === 'dark' ? 'dark' : 'light',
     };
   }
 );

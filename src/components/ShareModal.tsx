@@ -30,13 +30,17 @@ interface ShareModalProps {
   open: boolean;
   doc: ProfileDocument;
   isDemo: boolean;
+  isDark?: boolean;
   initialTab?: ShareModalTab;
   onClose: () => void;
   onBeforeDownload?: () => Promise<void>;
   onShowcaseChange?: (patch: ShowcaseUpdatePatch, message: string) => void;
 }
 
-function getStatusPill(status: ShowcaseStatus): {
+function getStatusPill(
+  status: ShowcaseStatus,
+  isDark = false
+): {
   label: string;
   classes: string;
 } {
@@ -44,22 +48,30 @@ function getStatusPill(status: ShowcaseStatus): {
     case 'pending':
       return {
         label: 'Under review',
-        classes: 'bg-amber-50 text-amber-800 border-amber-200/80',
+        classes: isDark
+          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+          : 'bg-amber-50 text-amber-800 border-amber-200/80',
       };
     case 'approved':
       return {
         label: 'Featured on Showcase',
-        classes: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+        classes: isDark
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
       };
     case 'rejected':
       return {
         label: 'Not selected yet',
-        classes: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+        classes: isDark
+          ? 'bg-white/[0.08] text-zinc-300 border-white/15'
+          : 'bg-zinc-100 text-zinc-700 border-zinc-200',
       };
     default:
       return {
         label: 'Not submitted',
-        classes: 'bg-zinc-100 text-zinc-600 border-zinc-200/80',
+        classes: isDark
+          ? 'bg-white/[0.06] text-zinc-400 border-white/12'
+          : 'bg-zinc-100 text-zinc-600 border-zinc-200/80',
       };
   }
 }
@@ -68,6 +80,7 @@ export function ShareModal({
   open,
   doc,
   isDemo,
+  isDark = false,
   initialTab = 'share',
   onClose,
   onBeforeDownload,
@@ -157,7 +170,7 @@ export function ShareModal({
   const displayUrl = `${origin.replace(/^https?:\/\//, '')}/${handle}`;
 
   const showcaseStatus: ShowcaseStatus = doc.profile.showcaseStatus ?? 'none';
-  const statusPill = getStatusPill(showcaseStatus);
+  const statusPill = getStatusPill(showcaseStatus, isDark);
   const nonSectionCount = doc.tiles.filter((tile) => tile.type !== 'section').length;
   const hasDisplayName = doc.profile.displayName.trim().length > 0;
   const meetsRequirements = hasDisplayName && nonSectionCount >= 3;
@@ -310,15 +323,21 @@ export function ShareModal({
     >
       <div
         onClick={onClose}
-        className="absolute inset-0 bg-black/30 backdrop-blur-[2px]"
+        className={`absolute inset-0 backdrop-blur-[2px] ${isDark ? 'bg-black/65' : 'bg-black/30'}`}
       />
 
-      <div className="relative z-10 w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-white border border-black/8 shadow-2xl">
-        <div className="px-6 pt-5 pb-4 border-b border-zinc-100">
+      <div
+        className={`relative z-10 w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl shadow-2xl ${
+          isDark
+            ? 'bg-[#141417] border border-white/[0.10] text-zinc-100'
+            : 'bg-white border border-black/8'
+        }`}
+      >
+        <div className={`px-6 pt-5 pb-4 border-b ${isDark ? 'border-white/[0.08]' : 'border-zinc-100'}`}>
           <div className="flex items-center justify-between gap-3">
             <h2
               id="share-modal-title"
-              className="text-[17px] font-bold tracking-[-0.02em] text-zinc-900"
+              className={`text-[17px] font-bold tracking-[-0.02em] ${isDark ? 'text-white' : 'text-zinc-900'}`}
             >
               {isDemo ? 'Share demo page' : 'Share & Showcase'}
             </h2>
@@ -326,7 +345,11 @@ export function ShareModal({
               type="button"
               onClick={onClose}
               aria-label="Close share modal"
-              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
+              className={`w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
+                isDark
+                  ? 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                  : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900'
+              }`}
             >
               <X className="w-4 h-4" />
             </button>
@@ -336,7 +359,9 @@ export function ShareModal({
             <div
               role="tablist"
               aria-label="Share options"
-              className="mt-3.5 inline-flex p-1 rounded-xl bg-zinc-100/90 border border-black/5"
+              className={`mt-3.5 inline-flex p-1 rounded-xl border ${
+                isDark ? 'bg-white/[0.06] border-white/[0.08]' : 'bg-zinc-100/90 border-black/5'
+              }`}
             >
               <button
                 id={shareTabId}
@@ -346,8 +371,12 @@ export function ShareModal({
                 onClick={() => setActiveTab('share')}
                 className={`px-3.5 py-1.5 rounded-[9px] text-[12.5px] font-semibold transition-all cursor-pointer ${
                   activeTab === 'share'
-                    ? 'bg-white text-zinc-900 shadow-xs'
-                    : 'text-zinc-500 hover:text-zinc-900'
+                    ? isDark
+                      ? 'bg-[#222228] text-white shadow-xs'
+                      : 'bg-white text-zinc-900 shadow-xs'
+                    : isDark
+                      ? 'text-zinc-400 hover:text-white'
+                      : 'text-zinc-500 hover:text-zinc-900'
                 }`}
               >
                 Share Card
@@ -360,8 +389,12 @@ export function ShareModal({
                 onClick={() => setActiveTab('showcase')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[9px] text-[12.5px] font-semibold transition-all cursor-pointer ${
                   activeTab === 'showcase'
-                    ? 'bg-white text-zinc-900 shadow-xs'
-                    : 'text-zinc-500 hover:text-zinc-900'
+                    ? isDark
+                      ? 'bg-[#222228] text-white shadow-xs'
+                      : 'bg-white text-zinc-900 shadow-xs'
+                    : isDark
+                      ? 'text-zinc-400 hover:text-white'
+                      : 'text-zinc-500 hover:text-zinc-900'
                 }`}
               >
                 <LayoutDashboard className="w-3.5 h-3.5" />
@@ -377,19 +410,28 @@ export function ShareModal({
           hidden={!isDemo && activeTab !== 'share'}
           className="p-5 sm:p-6 space-y-4"
         >
-          <div className="rounded-2xl bg-[#F7F7F8] border border-zinc-200/80 p-4 sm:p-5">
+          <div
+            className={`rounded-2xl border p-4 sm:p-5 ${
+              isDark ? 'bg-[#09090B] border-white/[0.08]' : 'bg-[#F7F7F8] border-zinc-200/80'
+            }`}
+          >
             <div className="rounded-[28px] shadow-[0_12px_30px_rgba(0,0,0,0.08)]">
               <ShareCardPreview
                 displayName={displayName}
                 avatarUrl={doc.profile.avatarUrl}
                 tiles={doc.tiles}
+                theme={doc.theme ?? 'light'}
                 interactive={false}
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 p-1.5 pl-4 rounded-2xl bg-zinc-50 border border-zinc-200/90">
-            <span className="text-[13px] font-medium text-zinc-700 truncate">
+          <div
+            className={`flex items-center justify-between gap-2 p-1.5 pl-4 rounded-2xl border ${
+              isDark ? 'bg-[#1C1C21] border-white/[0.10]' : 'bg-zinc-50 border-zinc-200/90'
+            }`}
+          >
+            <span className={`text-[13px] font-medium truncate ${isDark ? 'text-zinc-200' : 'text-zinc-700'}`}>
               {displayUrl}
             </span>
             <button
@@ -398,7 +440,9 @@ export function ShareModal({
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 copied
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-zinc-900 hover:bg-zinc-800 text-white'
+                  : isDark
+                    ? 'bg-white hover:bg-zinc-200 text-zinc-950'
+                    : 'bg-zinc-900 hover:bg-zinc-800 text-white'
               }`}
             >
               {copied ? (
@@ -418,7 +462,11 @@ export function ShareModal({
           {downloadError ? (
             <p
               role="alert"
-              className="text-[12.5px] font-medium text-rose-600 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-100"
+              className={`text-[12.5px] font-medium px-3.5 py-2 rounded-xl border ${
+                isDark
+                  ? 'text-rose-300 bg-rose-500/15 border-rose-500/30'
+                  : 'text-rose-600 bg-rose-50 border-rose-100'
+              }`}
             >
               {downloadError}
             </p>
@@ -439,7 +487,11 @@ export function ShareModal({
                 type="button"
                 onClick={() => void handleDownloadPng()}
                 disabled={isDownloading}
-                className="flex-1 py-3 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                className={`flex-1 py-3 px-4 rounded-2xl text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 ${
+                  isDark
+                    ? 'bg-white hover:bg-zinc-200 text-zinc-950'
+                    : 'bg-zinc-900 hover:bg-zinc-800 text-white'
+                }`}
               >
                 {isDownloading ? (
                   <>
@@ -448,7 +500,7 @@ export function ShareModal({
                   </>
                 ) : downloaded ? (
                   <>
-                    <Check className="w-4 h-4 text-emerald-400" />
+                    <Check className={`w-4 h-4 ${isDark ? 'text-emerald-600' : 'text-emerald-400'}`} />
                     <span>Downloaded</span>
                   </>
                 ) : (
@@ -466,7 +518,11 @@ export function ShareModal({
                 onClick={() => void handleNativeShare()}
                 aria-label="Share link"
                 title="Share"
-                className="h-[44px] px-4 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                className={`h-[44px] px-4 rounded-2xl text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
+                  isDark
+                    ? 'bg-white/[0.08] hover:bg-white/[0.14] text-zinc-200'
+                    : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800'
+                }`}
               >
                 <Share2 className="w-4 h-4" />
                 <span>Share</span>
@@ -501,14 +557,26 @@ export function ShareModal({
             </div>
 
             {showcaseStatus === 'rejected' ? (
-              <div className="rounded-2xl bg-zinc-50 border border-zinc-200/80 px-4 py-3 text-[13px] text-zinc-600 leading-[1.45]">
+              <div
+                className={`rounded-2xl border px-4 py-3 text-[13px] leading-[1.45] ${
+                  isDark
+                    ? 'bg-[#1C1C21] border-white/[0.08] text-zinc-300'
+                    : 'bg-zinc-50 border-zinc-200/80 text-zinc-600'
+                }`}
+              >
                 Not featured this round — feel free to polish your page and resubmit anytime.
               </div>
             ) : null}
 
             {!meetsRequirements ? (
-              <div className="rounded-2xl bg-amber-50/80 border border-amber-200/80 px-4 py-3 flex items-start gap-2.5 text-[13px] text-amber-900">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div
+                className={`rounded-2xl border px-4 py-3 flex items-start gap-2.5 text-[13px] ${
+                  isDark
+                    ? 'bg-amber-500/10 border-amber-500/25 text-amber-200'
+                    : 'bg-amber-50/80 border-amber-200/80 text-amber-900'
+                }`}
+              >
+                <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${isDark ? 'text-amber-400' : 'text-amber-600'}`} />
                 <span>
                   {!hasDisplayName
                     ? 'Add a display name and at least 3 tiles before submitting to the Showcase.'
@@ -520,7 +588,7 @@ export function ShareModal({
             <div>
               <label
                 htmlFor="showcase-category-select"
-                className="block text-[12.5px] font-semibold text-zinc-700 mb-1.5"
+                className={`block text-[12.5px] font-semibold mb-1.5 ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`}
               >
                 Category
               </label>
@@ -530,7 +598,11 @@ export function ShareModal({
                 onChange={(event) =>
                   setCategory(event.target.value as ShowcaseCategory)
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[13.5px] font-medium text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] font-medium focus:outline-none transition-colors ${
+                  isDark
+                    ? 'bg-[#1C1C21] border-white/[0.12] text-zinc-100 focus:border-white/40'
+                    : 'bg-zinc-50 border-zinc-200 text-zinc-900 focus:bg-white focus:border-zinc-900'
+                }`}
               >
                 {SHOWCASE_CATEGORIES.map((item) => (
                   <option key={item} value={item}>
@@ -544,11 +616,11 @@ export function ShareModal({
               <div className="flex items-center justify-between mb-1.5">
                 <label
                   htmlFor="showcase-tagline-input"
-                  className="text-[12.5px] font-semibold text-zinc-700"
+                  className={`text-[12.5px] font-semibold ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`}
                 >
-                  Short tagline <span className="font-normal text-zinc-400">(optional)</span>
+                  Short tagline <span className={`font-normal ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>(optional)</span>
                 </label>
-                <span className="text-[11.5px] font-medium text-zinc-400 tabular-nums">
+                <span className={`text-[11.5px] font-medium tabular-nums ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>
                   {tagline.length}/100
                 </span>
               </div>
@@ -559,14 +631,22 @@ export function ShareModal({
                 value={tagline}
                 onChange={(event) => setTagline(event.target.value)}
                 placeholder={doc.profile.bio.slice(0, 72) || 'What are you building or creating?'}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[13.5px] text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] focus:outline-none transition-colors ${
+                  isDark
+                    ? 'bg-[#1C1C21] border-white/[0.12] text-zinc-100 placeholder:text-zinc-500 focus:border-white/40'
+                    : 'bg-zinc-50 border-zinc-200 text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-zinc-900'
+                }`}
               />
             </div>
 
             {showcaseError ? (
               <p
                 role="alert"
-                className="text-[12.5px] font-medium text-rose-600 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-100"
+                className={`text-[12.5px] font-medium px-3.5 py-2 rounded-xl border ${
+                  isDark
+                    ? 'text-rose-300 bg-rose-500/15 border-rose-500/30'
+                    : 'text-rose-600 bg-rose-50 border-rose-100'
+                }`}
               >
                 {showcaseError}
               </p>
@@ -576,7 +656,11 @@ export function ShareModal({
               <button
                 type="submit"
                 disabled={!meetsRequirements || isSubmittingShowcase || isWithdrawingShowcase}
-                className="flex-1 py-3 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                className={`flex-1 py-3 px-4 rounded-2xl text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                  isDark
+                    ? 'bg-white hover:bg-zinc-200 text-zinc-950'
+                    : 'bg-zinc-900 hover:bg-zinc-800 text-white'
+                }`}
               >
                 {isSubmittingShowcase ? (
                   <>
@@ -599,7 +683,11 @@ export function ShareModal({
                   type="button"
                   onClick={() => void handleWithdrawShowcase()}
                   disabled={isSubmittingShowcase || isWithdrawingShowcase}
-                  className="py-3 px-4 rounded-2xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  className={`py-3 px-4 rounded-2xl text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap ${
+                    isDark
+                      ? 'bg-white/[0.08] hover:bg-white/[0.14] text-zinc-200'
+                      : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700'
+                  }`}
                 >
                   {isWithdrawingShowcase
                     ? 'Updating...'

@@ -22,6 +22,7 @@ import { TileCard } from './TileCard';
 interface TileGridProps {
   tiles: Tile[];
   viewport: ViewportMode;
+  isDark?: boolean;
   viewportReady?: boolean;
   isMobileViewport?: boolean;
   isEditMode: boolean;
@@ -82,6 +83,7 @@ const EDGE_SCROLL_ZONE = 72;
 export function TileGrid({
   tiles,
   viewport,
+  isDark = false,
   viewportReady = true,
   isMobileViewport = false,
   isEditMode,
@@ -593,9 +595,25 @@ export function TileGrid({
 
   if (tiles.length === 0) {
     return (
-      <div className="w-full min-h-[360px] rounded-[24px] border border-dashed border-zinc-200 bg-zinc-50/40 flex flex-col items-center justify-center p-10 text-center">
-        <p className="text-[16px] font-semibold text-zinc-900">Your page is ready</p>
-        <p className="mt-1.5 text-[14px] text-zinc-500 max-w-xs">
+      <div
+        className={`w-full min-h-[360px] rounded-[24px] border border-dashed flex flex-col items-center justify-center p-10 text-center ${
+          isDark
+            ? 'border-white/15 bg-white/[0.02]'
+            : 'border-zinc-200 bg-zinc-50/40'
+        }`}
+      >
+        <p
+          className={`text-[16px] font-semibold ${
+            isDark ? 'text-[#FAFAFA]' : 'text-zinc-900'
+          }`}
+        >
+          Your page is ready
+        </p>
+        <p
+          className={`mt-1.5 text-[14px] max-w-xs ${
+            isDark ? 'text-[#A1A1AA]' : 'text-zinc-500'
+          }`}
+        >
           {isEditMode
             ? 'Add your first tile from the dock below'
             : 'No tiles have been added to this profile yet.'}
@@ -604,7 +622,11 @@ export function TileGrid({
           <button
             type="button"
             onClick={onQuickAddLink}
-            className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-900 text-white text-[13px] font-medium hover:bg-zinc-800 transition-colors cursor-pointer"
+            className={`mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-medium transition-colors cursor-pointer ${
+              isDark
+                ? 'bg-white text-zinc-900 hover:bg-zinc-200'
+                : 'bg-zinc-900 text-white hover:bg-zinc-800'
+            }`}
           >
             <Plus className="w-4 h-4" />
             <span>Add first tile</span>
@@ -633,6 +655,7 @@ export function TileGrid({
             key={tile.id}
             tile={tile}
             viewport={viewport}
+            isDark={isDark}
             isEditMode={isEditMode}
             isMobileViewport={isMobileViewport}
             isSelected={selectedTileId === tile.id}
@@ -668,6 +691,7 @@ export function TileGrid({
           <TileCard
             tile={draggedTile}
             viewport={viewport}
+            isDark={isDark}
             isEditMode={false}
             isOverlay
             onResize={(tileId, size) => onResize(tileId, size, cols)}

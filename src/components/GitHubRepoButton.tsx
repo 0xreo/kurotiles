@@ -42,7 +42,7 @@ export function GitHubRepoButton({
         rel="noopener noreferrer"
         aria-label={`Open source on GitHub (${formatStarCount(starCount)} stars)`}
         title="Open source on GitHub"
-        className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-zinc-200/90 bg-white px-3 text-zinc-900 shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-colors hover:border-zinc-300 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${className}`.trim()}
+        className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-zinc-200/90 bg-white px-3 text-zinc-900 shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-colors hover:border-zinc-300 hover:text-zinc-950 dark:border-white/10 dark:bg-[#131316] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${className}`.trim()}
       >
         <GitHubMarkIcon />
         <span className="whitespace-nowrap text-[13px] font-medium tracking-[-0.01em] tabular-nums">
@@ -60,7 +60,7 @@ export function GitHubRepoButton({
         rel="noopener noreferrer"
         aria-label="Open source on GitHub"
         title="Open source on GitHub"
-        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${className}`.trim()}
+        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${className}`.trim()}
       >
         <GitHubMarkIcon />
       </a>
@@ -74,13 +74,13 @@ export function GitHubRepoButton({
       rel="noopener noreferrer"
       aria-label="Open source on GitHub"
       title="Open source on GitHub"
-      className={`group inline-flex h-9 shrink-0 items-center rounded-full border border-transparent px-2 text-zinc-500 transition-[background-color,border-color,color,box-shadow,padding] duration-200 ease-out hover:border-zinc-950 hover:bg-zinc-950 hover:px-3 hover:text-white hover:shadow-[0_2px_10px_rgba(0,0,0,0.14)] focus-visible:border-zinc-950 focus-visible:bg-zinc-950 focus-visible:px-3 focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 motion-reduce:transition-none ${className}`.trim()}
+      className={`group inline-flex h-9 shrink-0 items-center rounded-full border border-transparent px-2 text-zinc-500 transition-[background-color,border-color,color,box-shadow,padding] duration-200 ease-out hover:border-zinc-950 hover:bg-zinc-950 hover:px-3 hover:text-white hover:shadow-[0_2px_10px_rgba(0,0,0,0.14)] focus-visible:border-zinc-950 focus-visible:bg-zinc-950 focus-visible:px-3 focus-visible:text-white dark:text-zinc-400 dark:hover:border-white dark:hover:bg-white dark:hover:text-zinc-950 dark:focus-visible:border-white dark:focus-visible:bg-white dark:focus-visible:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 motion-reduce:transition-none ${className}`.trim()}
     >
       <GitHubMarkIcon />
       <span className="grid grid-cols-[0fr] opacity-0 transition-[grid-template-columns,opacity,margin] duration-200 ease-out group-hover:ml-1.5 group-hover:grid-cols-[1fr] group-hover:opacity-100 group-focus-visible:ml-1.5 group-focus-visible:grid-cols-[1fr] group-focus-visible:opacity-100 motion-reduce:transition-none">
         <span className="min-w-0 overflow-hidden whitespace-nowrap flex items-center gap-1 text-[13px] font-medium tracking-[-0.01em]">
           <span>{label}</span>
-          <ArrowUpRight className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white/80 group-focus-visible:text-white/80 shrink-0" />
+          <ArrowUpRight className="h-3.5 w-3.5 text-zinc-400 group-hover:text-white/80 group-focus-visible:text-white/80 dark:text-zinc-500 dark:group-hover:text-zinc-600 dark:group-focus-visible:text-zinc-600 shrink-0" />
         </span>
       </span>
     </a>

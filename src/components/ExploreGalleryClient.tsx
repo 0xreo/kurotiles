@@ -44,22 +44,22 @@ export function ExploreGalleryClient({ showcases }: ExploreGalleryClientProps) {
   }, [showcases, activeCategory]);
 
   return (
-    <div className="min-h-screen w-full bg-[#FAFAFB] text-[#0F0F11]">
+    <div className="min-h-screen w-full bg-[#FAFAFB] text-[#0F0F11] dark:bg-[#09090B] dark:text-zinc-50">
       <SiteHeader activeRoute="templates" />
 
       <main className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-10 pt-14 sm:pt-16 pb-24">
         <div className="max-w-[680px]">
-          <h1 className="text-[34px] sm:text-[46px] font-extrabold tracking-[-0.035em] leading-[1.08] text-[#0F0F11] text-balance">
+          <h1 className="text-[34px] sm:text-[46px] font-extrabold tracking-[-0.035em] leading-[1.08] text-[#0F0F11] dark:text-zinc-50 text-balance">
             Start with a curated template.
           </h1>
-          <p className="mt-3.5 text-[16px] sm:text-[17px] text-[#52525B] leading-[1.55]">
+          <p className="mt-3.5 text-[16px] sm:text-[17px] text-[#52525B] dark:text-zinc-400 leading-[1.55]">
             Pick a starter layout tailored to your craft, inspect desktop and mobile, and launch your own page in seconds.
           </p>
-          <p className="mt-2.5 text-[13.5px] font-medium text-zinc-500">
+          <p className="mt-2.5 text-[13.5px] font-medium text-zinc-500 dark:text-zinc-400">
             Looking for live creator pages?{' '}
             <Link
               href="/showcase"
-              className="text-zinc-900 underline decoration-zinc-300 underline-offset-4 hover:decoration-zinc-900 transition-colors"
+              className="text-zinc-900 dark:text-zinc-100 underline decoration-zinc-300 dark:decoration-zinc-700 underline-offset-4 hover:decoration-zinc-900 dark:hover:decoration-zinc-200 transition-colors"
             >
               Browse the Showcase
             </Link>
@@ -69,7 +69,7 @@ export function ExploreGalleryClient({ showcases }: ExploreGalleryClientProps) {
         <div
           role="tablist"
           aria-label="Template categories"
-          className="mt-10 flex items-center gap-6 border-b border-zinc-200/80 overflow-x-auto no-scrollbar"
+          className="mt-10 flex items-center gap-6 border-b border-zinc-200/80 dark:border-white/[0.08] overflow-x-auto no-scrollbar"
         >
           {FILTER_TABS.map((tab) => {
             const isActive = tab.id === activeCategory;
@@ -82,14 +82,14 @@ export function ExploreGalleryClient({ showcases }: ExploreGalleryClientProps) {
                 onClick={() => setActiveCategory(tab.id)}
                 className={`relative pb-3.5 inline-flex items-center gap-2 text-[14px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isActive
-                    ? 'font-semibold text-[#0F0F11]'
-                    : 'font-medium text-zinc-500 hover:text-zinc-900'
+                    ? 'font-semibold text-[#0F0F11] dark:text-zinc-50'
+                    : 'font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                 }`}
               >
                 {tab.icon}
                 <span>{tab.label}</span>
                 {isActive ? (
-                  <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#0F0F11]" />
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#0F0F11] dark:bg-zinc-50" />
                 ) : null}
               </button>
             );

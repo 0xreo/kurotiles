@@ -102,9 +102,9 @@ export function InlineClaimForm({
 
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="w-full max-w-md flex flex-col items-center">
-      <div className="w-full flex items-center gap-1.5 pl-4 pr-1.5 py-1.5 sm:pl-5 sm:pr-2 sm:py-2 rounded-full bg-white border border-black/10 focus-within:border-[#6C7CFF] transition-all shadow-[0_10px_30px_rgba(0,0,0,0.06)] focus-within:shadow-[0_12px_34px_rgba(108,124,255,0.16)] overflow-hidden">
+      <div className="w-full flex items-center gap-1.5 pl-4 pr-1.5 py-1.5 sm:pl-5 sm:pr-2 sm:py-2 rounded-full bg-white dark:bg-[#131316] border border-black/10 dark:border-white/10 focus-within:border-[#6C7CFF] dark:focus-within:border-[#6366F1] transition-all shadow-[0_10px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.45)] focus-within:shadow-[0_12px_34px_rgba(108,124,255,0.16)] overflow-hidden">
         <div className="flex items-center flex-1 min-w-0 text-sm sm:text-base">
-          <span className="font-semibold text-[#0F0F11] select-none whitespace-nowrap shrink-0 text-sm sm:text-base">
+          <span className="font-semibold text-[#0F0F11] dark:text-zinc-300 select-none whitespace-nowrap shrink-0 text-sm sm:text-base">
             kurotiles.app/
           </span>
           <input
@@ -121,7 +121,7 @@ export function InlineClaimForm({
             aria-label={ariaLabel}
             autoComplete="off"
             spellCheck={false}
-            className="w-full min-w-0 flex-1 py-2 bg-transparent font-semibold text-[#0F0F11] placeholder:text-zinc-400 placeholder:font-normal focus:outline-none text-sm sm:text-base"
+            className="w-full min-w-0 flex-1 py-2 bg-transparent font-semibold text-[#0F0F11] dark:text-zinc-50 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 placeholder:font-normal focus:outline-none text-sm sm:text-base"
           />
         </div>
 
@@ -152,7 +152,7 @@ export function InlineClaimForm({
       </div>
 
       {validationError ? (
-        <p role="alert" className="mt-2 text-[12.5px] font-medium text-rose-600">
+        <p role="alert" className="mt-2 text-[12.5px] font-medium text-rose-600 dark:text-rose-400">
           {validationError}
         </p>
       ) : null}

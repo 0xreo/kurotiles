@@ -216,10 +216,57 @@ function detectSocialBrand(tile: Tile): SocialBrandKey | null {
   }
 }
 
-function getBrandStyle(brand: SocialBrandKey): {
+function getBrandStyle(
+  brand: SocialBrandKey,
+  isDark = false
+): {
   backgroundColor?: string;
   backgroundImage?: string;
+  border?: string;
 } {
+  if (isDark) {
+    const border = '1px solid rgba(255, 255, 255, 0.09)';
+    switch (brand) {
+      case 'instagram':
+        return {
+          backgroundImage: 'linear-gradient(135deg, #321627 0%, #271525 100%)',
+          border,
+        };
+      case 'twitter':
+        return { backgroundColor: '#192534', border };
+      case 'youtube':
+        return { backgroundColor: '#321214', border };
+      case 'spotify':
+        return {
+          backgroundImage: 'linear-gradient(180deg, #132A1B 0%, #122317 100%)',
+          border,
+        };
+      case 'linkedin':
+        return { backgroundColor: '#121F2F', border };
+      case 'reddit':
+        return { backgroundColor: '#311A12', border };
+      case 'discord':
+        return { backgroundColor: '#1C1E33', border };
+      case 'substack':
+        return { backgroundColor: '#311D14', border };
+      case 'dribbble':
+        return { backgroundColor: '#311826', border };
+      case 'twitch':
+        return { backgroundColor: '#241935', border };
+      case 'bluesky':
+        return { backgroundColor: '#112337', border };
+      case 'behance':
+        return { backgroundColor: '#131E37', border };
+      case 'x':
+      case 'github':
+      case 'tiktok':
+      case 'threads':
+      case 'figma':
+      case 'email':
+        return { backgroundColor: '#18181C', border };
+    }
+  }
+
   switch (brand) {
     case 'instagram':
       return { backgroundImage: 'linear-gradient(135deg, #D92E8B 0%, #C72C94 100%)' };
@@ -382,7 +429,10 @@ function renderBrandIconSvg(brand: SocialBrandKey, iconSize: number) {
   }
 }
 
-function getTextCardStyle(tile: Tile): {
+function getTextCardStyle(
+  tile: Tile,
+  isDark = false
+): {
   bg: string;
   titleColor: string;
   subColor: string;
@@ -392,6 +442,53 @@ function getTextCardStyle(tile: Tile): {
     tile.content.tone === 'dark'
       ? 'black'
       : tile.content.tone || tile.content.noteTone || 'white';
+
+  if (isDark) {
+    switch (effectiveTone) {
+      case 'black':
+        return {
+          bg: '#F4F4F5',
+          titleColor: '#09090B',
+          subColor: '#52525B',
+          border: '1px solid #E4E4E7',
+        };
+      case 'cream':
+        return {
+          bg: '#1C1811',
+          titleColor: '#FDE68A',
+          subColor: '#D4A853',
+          border: '1px solid rgba(253, 230, 138, 0.14)',
+        };
+      case 'blue':
+        return {
+          bg: '#101A29',
+          titleColor: '#E0F2FE',
+          subColor: '#93C5FD',
+          border: '1px solid rgba(147, 197, 253, 0.14)',
+        };
+      case 'pink':
+        return {
+          bg: '#22121A',
+          titleColor: '#FCE7F3',
+          subColor: '#F9A8D4',
+          border: '1px solid rgba(249, 168, 212, 0.14)',
+        };
+      case 'mint':
+        return {
+          bg: '#102117',
+          titleColor: '#DCFCE7',
+          subColor: '#86EFAC',
+          border: '1px solid rgba(134, 239, 172, 0.14)',
+        };
+      default:
+        return {
+          bg: '#141417',
+          titleColor: '#FAFAFA',
+          subColor: '#A1A1AA',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+        };
+    }
+  }
 
   switch (effectiveTone) {
     case 'black':
@@ -503,7 +600,7 @@ function computeDesktopStageTiles(tiles: Tile[]): PositionedTile[] {
   return positioned;
 }
 
-function renderTile(item: PositionedTile, imageDataUri: string | null) {
+function renderTile(item: PositionedTile, imageDataUri: string | null, isDark: boolean) {
   const { tile, w, h, left, top, width, height } = item;
   const rawType = tile.type as string;
 
@@ -524,8 +621,8 @@ function renderTile(item: PositionedTile, imageDataUri: string | null) {
         key={tile.id}
         style={{
           ...baseStyle,
-          backgroundColor: '#F4F4F5',
-          border: '1px solid rgba(0, 0, 0, 0.06)',
+          backgroundColor: isDark ? '#131316' : '#F4F4F5',
+          border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.06)',
         }}
       >
         {imageDataUri ? (
@@ -547,8 +644,8 @@ function renderTile(item: PositionedTile, imageDataUri: string | null) {
         key={tile.id}
         style={{
           ...baseStyle,
-          backgroundColor: '#F3F4F6',
-          border: '1px solid rgba(0, 0, 0, 0.06)',
+          backgroundColor: isDark ? '#16171B' : '#F3F4F6',
+          border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.06)',
         }}
       >
         <svg
@@ -557,30 +654,37 @@ function renderTile(item: PositionedTile, imageDataUri: string | null) {
           height={height}
           preserveAspectRatio="xMidYMid slice"
         >
-          <rect width="320" height="180" fill="#F3F4F6" />
-          <rect x="20" y="14" width="76" height="48" rx="10" fill="#CBEAC0" />
-          <rect x="218" y="18" width="84" height="58" rx="12" fill="#CBEAC0" />
-          <rect x="148" y="114" width="96" height="54" rx="10" fill="#CBEAC0" />
+          <rect width="320" height="180" fill={isDark ? '#16171B' : '#F3F4F6'} />
+          <rect x="20" y="14" width="76" height="48" rx="10" fill={isDark ? '#19261E' : '#CBEAC0'} />
+          <rect x="218" y="18" width="84" height="58" rx="12" fill={isDark ? '#19261E' : '#CBEAC0'} />
+          <rect x="148" y="114" width="96" height="54" rx="10" fill={isDark ? '#19261E' : '#CBEAC0'} />
           <path
             d="M-20 132 C 60 112, 130 144, 210 100 S 290 66, 350 84"
             fill="none"
-            stroke="#A5D8FA"
+            stroke={isDark ? '#132234' : '#A5D8FA'}
             strokeWidth="26"
             strokeLinecap="round"
           />
-          <path d="M0 54 L320 44" stroke="#FFFFFF" strokeWidth="8" />
-          <path d="M0 108 L320 118" stroke="#FFFFFF" strokeWidth="7" />
-          <path d="M96 0 L84 180" stroke="#FFFFFF" strokeWidth="8" />
-          <path d="M206 0 L218 180" stroke="#FFFFFF" strokeWidth="8" />
-          <circle cx="160" cy="90" r="24" fill="#3B82F6" fillOpacity="0.18" />
-          <circle cx="160" cy="90" r="10" fill="#3B82F6" stroke="#FFFFFF" strokeWidth="3.5" />
+          <path d="M0 54 L320 44" stroke={isDark ? '#262830' : '#FFFFFF'} strokeWidth="8" />
+          <path d="M0 108 L320 118" stroke={isDark ? '#262830' : '#FFFFFF'} strokeWidth="7" />
+          <path d="M96 0 L84 180" stroke={isDark ? '#262830' : '#FFFFFF'} strokeWidth="8" />
+          <path d="M206 0 L218 180" stroke={isDark ? '#262830' : '#FFFFFF'} strokeWidth="8" />
+          <circle cx="160" cy="90" r="24" fill={isDark ? '#6366F1' : '#3B82F6'} fillOpacity="0.22" />
+          <circle
+            cx="160"
+            cy="90"
+            r="10"
+            fill={isDark ? '#6366F1' : '#3B82F6'}
+            stroke={isDark ? '#FAFAFA' : '#FFFFFF'}
+            strokeWidth="3.5"
+          />
         </svg>
       </div>
     );
   }
 
   if (tile.type === 'text') {
-    const tone = getTextCardStyle(tile);
+    const tone = getTextCardStyle(tile, isDark);
     const title = tile.content.title || 'Note';
 
     if (tile.content.variant === 'quote') {
@@ -686,7 +790,7 @@ function renderTile(item: PositionedTile, imageDataUri: string | null) {
 
   const brand = detectSocialBrand(tile);
   if (brand) {
-    const brandStyle = getBrandStyle(brand);
+    const brandStyle = getBrandStyle(brand, isDark);
     const isSquare = w === 1 && h === 1;
     const iconSize = isSquare ? 64 : 60;
 
@@ -722,8 +826,8 @@ function renderTile(item: PositionedTile, imageDataUri: string | null) {
         key={tile.id}
         style={{
           ...baseStyle,
-          backgroundColor: '#F4F4F5',
-          border: '1px solid rgba(0, 0, 0, 0.06)',
+          backgroundColor: isDark ? '#131316' : '#F4F4F5',
+          border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.06)',
         }}
       >
         <img
@@ -745,8 +849,8 @@ function renderTile(item: PositionedTile, imageDataUri: string | null) {
       key={tile.id}
       style={{
         ...baseStyle,
-        backgroundColor: '#FFFFFF',
-        border: '1.5px solid #EBEBEF',
+        backgroundColor: isDark ? '#131316' : '#FFFFFF',
+        border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1.5px solid #EBEBEF',
         padding: '22px',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -758,7 +862,7 @@ function renderTile(item: PositionedTile, imageDataUri: string | null) {
             width: '36px',
             height: '36px',
             borderRadius: '10px',
-            backgroundColor: '#09090B',
+            backgroundColor: isDark ? '#27272A' : '#09090B',
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'center',
@@ -777,7 +881,7 @@ function renderTile(item: PositionedTile, imageDataUri: string | null) {
             marginTop: '12px',
             fontSize: '18px',
             fontWeight: 700,
-            color: '#09090B',
+            color: isDark ? '#FAFAFA' : '#09090B',
             lineHeight: 1.25,
           }}
         >
@@ -791,7 +895,7 @@ function renderTile(item: PositionedTile, imageDataUri: string | null) {
           flexDirection: 'row',
           fontSize: '13px',
           fontWeight: 500,
-          color: '#71717A',
+          color: isDark ? '#A1A1AA' : '#71717A',
         }}
       >
         {linkDomain.length > 26 ? `${linkDomain.slice(0, 23)}...` : linkDomain}
@@ -844,6 +948,7 @@ export default async function Image({
   });
 
   const fontFamily = fonts.length > 0 ? 'Plus Jakarta Sans' : 'sans-serif';
+  const isDark = doc.theme === 'dark';
 
   return new ImageResponse(
     (
@@ -851,7 +956,7 @@ export default async function Image({
         style={{
           width: '1200px',
           height: '630px',
-          backgroundColor: '#FFFFFF',
+          backgroundColor: isDark ? '#09090B' : '#FFFFFF',
           display: 'flex',
           flexDirection: 'row',
           position: 'relative',
@@ -881,7 +986,12 @@ export default async function Image({
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: avatarDataUri ? '#F4F4F5' : '#18181B',
+              backgroundColor: avatarDataUri
+                ? isDark
+                  ? '#18181B'
+                  : '#F4F4F5'
+                : '#18181B',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : 'none',
             }}
           >
             {avatarDataUri ? (
@@ -915,7 +1025,7 @@ export default async function Image({
               overflow: 'hidden',
               fontSize: nameFontSize,
               fontWeight: 800,
-              color: '#09090B',
+              color: isDark ? '#FAFAFA' : '#09090B',
               lineHeight: 1.08,
               letterSpacing: '-0.03em',
             }}
@@ -937,7 +1047,7 @@ export default async function Image({
           }}
         >
           {stageTiles.map((entry) =>
-            renderTile(entry, tileImageMap.get(entry.tile.id) ?? null)
+            renderTile(entry, tileImageMap.get(entry.tile.id) ?? null, isDark)
           )}
 
           <div
@@ -949,8 +1059,9 @@ export default async function Image({
               height: '175px',
               display: 'flex',
               flexDirection: 'row',
-              backgroundImage:
-                'linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.85) 68%, rgba(255, 255, 255, 1) 100%)',
+              backgroundImage: isDark
+                ? 'linear-gradient(to bottom, rgba(9, 9, 11, 0) 0%, rgba(9, 9, 11, 0.85) 68%, rgba(9, 9, 11, 1) 100%)'
+                : 'linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.85) 68%, rgba(255, 255, 255, 1) 100%)',
             }}
           />
         </div>

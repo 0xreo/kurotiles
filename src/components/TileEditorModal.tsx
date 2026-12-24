@@ -37,6 +37,7 @@ interface TileEditorModalProps {
   ) => Promise<{ url: string; byteSize: number; mimeType: string; key?: string; isNew?: boolean }>;
   canScrapeMetadata?: boolean;
   isDemo?: boolean;
+  isDark?: boolean;
   viewport?: ViewportMode;
 }
 
@@ -95,8 +96,15 @@ export function TileEditorModal({
   onUploadImage,
   canScrapeMetadata = false,
   isDemo = false,
+  isDark = false,
   viewport = 'desktop',
 }: TileEditorModalProps) {
+  const labelClass = `block text-[12px] font-semibold mb-1.5 ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`;
+  const inputClass = `w-full px-3.5 py-2.5 rounded-xl border text-[14px] focus:outline-none transition-colors ${
+    isDark
+      ? 'bg-[#1C1C21] border-white/[0.12] text-zinc-100 placeholder:text-zinc-500 focus:border-white/40'
+      : 'bg-zinc-50 border-zinc-200 text-zinc-900 focus:bg-white focus:border-zinc-900'
+  }`;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -545,7 +553,7 @@ export function TileEditorModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/25"
+            className={`absolute inset-0 ${isDark ? 'bg-black/60' : 'bg-black/25'}`}
           />
 
           <motion.div
@@ -553,17 +561,25 @@ export function TileEditorModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-md rounded-3xl bg-white border border-black/8 shadow-2xl overflow-hidden"
+            className={`relative z-10 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden ${
+              isDark
+                ? 'bg-[#141417] border border-white/[0.10] text-zinc-100'
+                : 'bg-white border border-black/8'
+            }`}
           >
-            <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-zinc-100">
-              <h2 id="tile-editor-title" className="text-[17px] font-bold tracking-[-0.02em] text-zinc-900">
+            <div className={`flex items-center justify-between px-6 pt-5 pb-4 border-b ${isDark ? 'border-white/[0.08]' : 'border-zinc-100'}`}>
+              <h2 id="tile-editor-title" className={`text-[17px] font-bold tracking-[-0.02em] ${isDark ? 'text-white' : 'text-zinc-900'}`}>
                 {mode === 'create' ? `Add ${MODAL_TITLES[tileType]}` : `Edit ${MODAL_TITLES[tileType]}`}
               </h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
+                className={`w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
+                  isDark
+                    ? 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                    : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900'
+                }`}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -573,7 +589,7 @@ export function TileEditorModal({
               {tileType === 'link' ? (
                 <>
                   <div>
-                    <label htmlFor="tile-url" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                    <label htmlFor="tile-url" className={labelClass}>
                       URL
                     </label>
                     <div className="flex items-center gap-2">
@@ -585,7 +601,7 @@ export function TileEditorModal({
                         onBlur={() => void scrapeWebsiteMetadata(url)}
                         placeholder="https://github.com/username"
                         autoFocus
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                        className={inputClass}
                       />
                       {canScrapeMetadata && detected.cleanUrl && !WALLED_GARDEN_PLATFORMS.has(detected.platform) ? (
                         <button
@@ -594,7 +610,11 @@ export function TileEditorModal({
                           disabled={isFetchingMetadata}
                           title="Refresh preview"
                           aria-label="Refresh preview"
-                          className="w-10 h-10 rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+                          className={`w-10 h-10 rounded-xl border inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-50 ${
+                            isDark
+                              ? 'border-white/[0.12] bg-[#1C1C21] hover:bg-white/[0.08] text-zinc-300 hover:text-white'
+                              : 'border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900'
+                          }`}
                         >
                           {isFetchingMetadata ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
@@ -605,14 +625,16 @@ export function TileEditorModal({
                       ) : null}
                     </div>
                     {isFetchingMetadata ? (
-                      <p className="mt-1.5 text-[11.5px] text-zinc-400">
+                      <p className={`mt-1.5 text-[11.5px] ${isDark ? 'text-zinc-400' : 'text-zinc-400'}`}>
                         Fetching page details...
                       </p>
                     ) : null}
                     {detected.cleanUrl ? (
                       <div
-                        style={{ backgroundColor: tint }}
-                        className="mt-2.5 px-3 py-2 rounded-xl border border-black/6 flex items-center justify-between gap-2"
+                        style={{ backgroundColor: isDark ? '#1C1C21' : tint }}
+                        className={`mt-2.5 px-3 py-2 rounded-xl border flex items-center justify-between gap-2 ${
+                          isDark ? 'border-white/[0.10]' : 'border-black/6'
+                        }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
@@ -625,10 +647,10 @@ export function TileEditorModal({
                             <BrandIcon platform={platform} className="w-3.5 h-3.5" />
                           </span>
                           <div className="min-w-0">
-                            <p className="text-[12px] font-semibold text-zinc-900 truncate">
+                            <p className={`text-[12px] font-semibold truncate ${isDark ? 'text-zinc-100' : 'text-zinc-900'}`}>
                               Detected {PLATFORM_REGISTRY[platform].label}
                             </p>
-                            <p className="text-[11px] text-zinc-500 truncate">{detected.displayHost}</p>
+                            <p className={`text-[11px] truncate ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>{detected.displayHost}</p>
                           </div>
                         </div>
                         <span
@@ -646,7 +668,7 @@ export function TileEditorModal({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="tile-title" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      <label htmlFor="tile-title" className={labelClass}>
                         Title
                       </label>
                       <input
@@ -658,11 +680,11 @@ export function TileEditorModal({
                           setManualTitle(event.target.value.trim().length > 0);
                         }}
                         placeholder="GitHub"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                        className={inputClass}
                       />
                     </div>
                     <div>
-                      <label htmlFor="tile-action" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      <label htmlFor="tile-action" className={labelClass}>
                         Button Label
                       </label>
                       <input
@@ -671,14 +693,14 @@ export function TileEditorModal({
                         value={actionLabel}
                         onChange={(event) => setActionLabel(event.target.value)}
                         placeholder="Follow"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                        className={inputClass}
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="tile-handle" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      <label htmlFor="tile-handle" className={labelClass}>
                         Handle
                       </label>
                       <input
@@ -687,11 +709,11 @@ export function TileEditorModal({
                         value={handle}
                         onChange={(event) => setHandle(event.target.value)}
                         placeholder="@username"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                        className={inputClass}
                       />
                     </div>
                     <div>
-                      <label htmlFor="tile-subtitle" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      <label htmlFor="tile-subtitle" className={labelClass}>
                         Subtitle
                       </label>
                       <input
@@ -703,13 +725,13 @@ export function TileEditorModal({
                           setManualSubtitle(event.target.value.trim().length > 0);
                         }}
                         placeholder="Optional note"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                        className={inputClass}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <span className="block text-[12px] font-semibold text-zinc-700 mb-2">
+                    <span className={`block text-[12px] font-semibold mb-2 ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`}>
                       Background Tint
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
@@ -726,8 +748,12 @@ export function TileEditorModal({
                           style={{ backgroundColor: swatch.value }}
                           className={`w-7 h-7 rounded-full border cursor-pointer transition-transform ${
                             tint === swatch.value
-                              ? 'border-zinc-900 scale-110 ring-2 ring-zinc-900/15'
-                              : 'border-black/10 hover:scale-105'
+                              ? isDark
+                                ? 'border-white scale-110 ring-2 ring-white/25'
+                                : 'border-zinc-900 scale-110 ring-2 ring-zinc-900/15'
+                              : isDark
+                                ? 'border-white/15 hover:scale-105'
+                                : 'border-black/10 hover:scale-105'
                           }`}
                         />
                       ))}
@@ -736,7 +762,7 @@ export function TileEditorModal({
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[12px] font-semibold text-zinc-700">Cover Image (optional)</span>
+                      <span className={`text-[12px] font-semibold ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`}>Cover Image (optional)</span>
                       {coverImageUrl && !isUploading ? (
                         <button
                           type="button"
@@ -744,14 +770,14 @@ export function TileEditorModal({
                             setCoverImageUrl('');
                             setManualCover(false);
                           }}
-                          className="text-[12px] text-zinc-500 hover:text-zinc-900 cursor-pointer"
+                          className={`text-[12px] cursor-pointer ${isDark ? 'text-zinc-400 hover:text-white' : 'text-zinc-500 hover:text-zinc-900'}`}
                         >
                           Remove
                         </button>
                       ) : null}
                     </div>
                     {coverImageUrl ? (
-                      <div className="relative rounded-xl overflow-hidden border border-black/8 h-28 bg-zinc-100 mb-2">
+                      <div className={`relative rounded-xl overflow-hidden border h-28 mb-2 ${isDark ? 'border-white/10 bg-[#1C1C21]' : 'border-black/8 bg-zinc-100'}`}>
                         <img src={coverImageUrl} alt="Cover preview" className="w-full h-full object-cover" />
                         {uploadTarget === 'cover' && uploadProgress !== null ? (
                           <UploadProgressOverlay progress={uploadProgress} roundedClass="rounded-xl" compact />
@@ -771,7 +797,11 @@ export function TileEditorModal({
                         type="button"
                         onClick={() => coverInputRef.current?.click()}
                         disabled={isUploading}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-[13px] font-medium text-zinc-700 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border border-dashed text-[13px] font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 ${
+                          isDark
+                            ? 'border-white/15 bg-[#1C1C21] hover:bg-white/[0.08] text-zinc-300'
+                            : 'border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-zinc-700'
+                        }`}
                       >
                         <Upload className="w-4 h-4" />
                         <span>Upload cover image</span>
@@ -798,11 +828,11 @@ export function TileEditorModal({
               {tileType === 'photo' ? (
                 <>
                   <div>
-                    <span className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                    <span className={labelClass}>
                       Image
                     </span>
                     {imageUrl ? (
-                      <div className="relative rounded-2xl overflow-hidden border border-black/8 h-48 bg-zinc-100">
+                      <div className={`relative rounded-2xl overflow-hidden border h-48 ${isDark ? 'border-white/10 bg-[#1C1C21]' : 'border-black/8 bg-zinc-100'}`}>
                         <img src={imageUrl} alt="Upload preview" className="w-full h-full object-cover" />
                         {uploadTarget === 'photo' && uploadProgress !== null ? (
                           <UploadProgressOverlay progress={uploadProgress} roundedClass="rounded-2xl" />
@@ -822,11 +852,15 @@ export function TileEditorModal({
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={isUploading}
-                        className="w-full h-40 rounded-2xl border-2 border-dashed border-zinc-200 bg-zinc-50 hover:bg-zinc-100 flex flex-col items-center justify-center gap-2 text-zinc-600 transition-colors cursor-pointer disabled:opacity-50"
+                        className={`w-full h-40 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 ${
+                          isDark
+                            ? 'border-white/15 bg-[#1C1C21] hover:bg-white/[0.08] text-zinc-300'
+                            : 'border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-600'
+                        }`}
                       >
                         <Upload className="w-5 h-5" />
                         <span className="text-[13px] font-semibold">Choose a photo</span>
-                        <span className="text-[12px] text-zinc-400">Resized to max 1200px</span>
+                        <span className={`text-[12px] ${isDark ? 'text-zinc-500' : 'text-zinc-400'}`}>Resized to max 1200px</span>
                       </button>
                     )}
                     <input
@@ -844,12 +878,12 @@ export function TileEditorModal({
                       className="hidden"
                     />
                     {uploadStatus ? (
-                      <p className="mt-1.5 text-[12px] text-emerald-700 font-medium">{uploadStatus}</p>
+                      <p className={`mt-1.5 text-[12px] font-medium ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>{uploadStatus}</p>
                     ) : null}
                   </div>
 
                   <div>
-                    <label htmlFor="photo-caption" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                    <label htmlFor="photo-caption" className={labelClass}>
                       Floating Caption
                     </label>
                     <input
@@ -858,7 +892,7 @@ export function TileEditorModal({
                       value={caption}
                       onChange={(event) => setCaption(event.target.value)}
                       placeholder="Morning desk"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      className={inputClass}
                     />
                   </div>
                 </>
@@ -867,7 +901,7 @@ export function TileEditorModal({
               {tileType === 'map' ? (
                 <>
                   <div>
-                    <label htmlFor="map-label" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                    <label htmlFor="map-label" className={labelClass}>
                       City / Location Label
                     </label>
                     <input
@@ -877,12 +911,12 @@ export function TileEditorModal({
                       onChange={(event) => setLocationLabel(event.target.value)}
                       placeholder="Kolkata, India"
                       autoFocus
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      className={inputClass}
                     />
                   </div>
 
                   <div>
-                    <span className="block text-[12px] font-semibold text-zinc-700 mb-2">Quick Presets</span>
+                    <span className={labelClass}>Quick Presets</span>
                     <div className="flex flex-wrap gap-1.5">
                       {CITY_PRESETS.map((preset) => (
                         <button
@@ -895,8 +929,12 @@ export function TileEditorModal({
                           }}
                           className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[12px] font-medium border transition-colors cursor-pointer ${
                             locationLabel === preset.label
-                              ? 'bg-zinc-900 text-white border-zinc-900'
-                              : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
+                              ? isDark
+                                ? 'bg-white text-zinc-950 border-white'
+                                : 'bg-zinc-900 text-white border-zinc-900'
+                              : isDark
+                                ? 'bg-[#1C1C21] text-zinc-300 border-white/[0.10] hover:bg-white/[0.08]'
+                                : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
                           }`}
                         >
                           <MapPin className="w-3 h-3" />
@@ -908,7 +946,7 @@ export function TileEditorModal({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="map-lat" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      <label htmlFor="map-lat" className={labelClass}>
                         Latitude
                       </label>
                       <input
@@ -917,11 +955,11 @@ export function TileEditorModal({
                         step="0.0001"
                         value={latitude}
                         onChange={(event) => setLatitude(Number(event.target.value))}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 tabular-nums focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                        className={`${inputClass} tabular-nums`}
                       />
                     </div>
                     <div>
-                      <label htmlFor="map-lng" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      <label htmlFor="map-lng" className={labelClass}>
                         Longitude
                       </label>
                       <input
@@ -930,7 +968,7 @@ export function TileEditorModal({
                         step="0.0001"
                         value={longitude}
                         onChange={(event) => setLongitude(Number(event.target.value))}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 tabular-nums focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                        className={`${inputClass} tabular-nums`}
                       />
                     </div>
                   </div>
@@ -940,8 +978,8 @@ export function TileEditorModal({
               {tileType === 'text' ? (
                 <>
                   <div>
-                    <span className="block text-[12px] font-semibold text-zinc-700 mb-2">Type</span>
-                    <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100">
+                    <span className={`block text-[12px] font-semibold mb-2 ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`}>Type</span>
+                    <div className={`grid grid-cols-2 gap-1 p-1 rounded-xl ${isDark ? 'bg-white/[0.06]' : 'bg-zinc-100'}`}>
                       {(['note', 'quote'] as TextVariant[]).map((option) => (
                         <button
                           key={option}
@@ -949,8 +987,12 @@ export function TileEditorModal({
                           onClick={() => setTextVariant(option)}
                           className={`py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
                             textVariant === option
-                              ? 'bg-white text-zinc-900 shadow-xs'
-                              : 'text-zinc-500 hover:text-zinc-900'
+                              ? isDark
+                                ? 'bg-[#222228] text-white shadow-xs'
+                                : 'bg-white text-zinc-900 shadow-xs'
+                              : isDark
+                                ? 'text-zinc-400 hover:text-white'
+                                : 'text-zinc-500 hover:text-zinc-900'
                           }`}
                         >
                           {option === 'note' ? 'Note' : 'Quote'}
@@ -960,7 +1002,7 @@ export function TileEditorModal({
                   </div>
 
                   <div>
-                    <label htmlFor="note-title" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                    <label htmlFor="note-title" className={labelClass}>
                       {textVariant === 'quote' ? 'Quote' : 'Headline / Thought'}
                     </label>
                     <textarea
@@ -974,13 +1016,13 @@ export function TileEditorModal({
                           : 'Open to Work'
                       }
                       autoFocus
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 resize-none focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      className={`${inputClass} resize-none`}
                     />
                   </div>
 
                   {textVariant === 'quote' ? (
                     <div>
-                      <label htmlFor="quote-author" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      <label htmlFor="quote-author" className={labelClass}>
                         Author (optional)
                       </label>
                       <input
@@ -990,12 +1032,12 @@ export function TileEditorModal({
                         value={author}
                         onChange={(event) => setAuthor(event.target.value)}
                         placeholder="Edsger Dijkstra"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                        className={inputClass}
                       />
                     </div>
                   ) : (
                     <div>
-                      <label htmlFor="note-subtitle" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                      <label htmlFor="note-subtitle" className={labelClass}>
                         Subtitle (optional)
                       </label>
                       <input
@@ -1004,13 +1046,13 @@ export function TileEditorModal({
                         value={subtitle}
                         onChange={(event) => setSubtitle(event.target.value)}
                         placeholder="Product design & frontend roles"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                        className={inputClass}
                       />
                     </div>
                   )}
 
                   <div>
-                    <label htmlFor="note-url" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                    <label htmlFor="note-url" className={labelClass}>
                       Optional Link
                     </label>
                     <input
@@ -1019,12 +1061,12 @@ export function TileEditorModal({
                       value={url}
                       onChange={(event) => setUrl(event.target.value)}
                       placeholder="mailto:hello@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                      className={inputClass}
                     />
                   </div>
 
                   <div>
-                    <span className="block text-[12px] font-semibold text-zinc-700 mb-2">Card Style</span>
+                    <span className={`block text-[12px] font-semibold mb-2 ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`}>Card Style</span>
                     {textVariant === 'quote' ? (
                       <div className="flex flex-wrap gap-2">
                         {QUOTE_TONES.map((tone) => (
@@ -1036,7 +1078,11 @@ export function TileEditorModal({
                             aria-label={`Set card style ${tone.label}`}
                             style={{ backgroundColor: tone.bg }}
                             className={`w-8 h-8 rounded-full border cursor-pointer transition-transform ${tone.ring} ${
-                              quoteTone === tone.value ? 'scale-110 ring-2 ring-zinc-900/25 border-zinc-900' : 'hover:scale-105'
+                              quoteTone === tone.value
+                                ? isDark
+                                  ? 'scale-110 ring-2 ring-white/30 border-white'
+                                  : 'scale-110 ring-2 ring-zinc-900/25 border-zinc-900'
+                                : 'hover:scale-105'
                             }`}
                           />
                         ))}
@@ -1052,7 +1098,11 @@ export function TileEditorModal({
                             aria-label={`Set card style ${tone.label}`}
                             style={{ backgroundColor: tone.bg }}
                             className={`w-8 h-8 rounded-full border cursor-pointer transition-transform ${tone.ring} ${
-                              noteTone === tone.value ? 'scale-110 ring-2 ring-zinc-900/25 border-zinc-900' : 'hover:scale-105'
+                              noteTone === tone.value
+                                ? isDark
+                                  ? 'scale-110 ring-2 ring-white/30 border-white'
+                                  : 'scale-110 ring-2 ring-zinc-900/25 border-zinc-900'
+                                : 'hover:scale-105'
                             }`}
                           />
                         ))}
@@ -1064,7 +1114,7 @@ export function TileEditorModal({
 
               {tileType === 'section' ? (
                 <div>
-                  <label htmlFor="section-title" className="block text-[12px] font-semibold text-zinc-700 mb-1.5">
+                  <label htmlFor="section-title" className={labelClass}>
                     Section Title
                   </label>
                   <input
@@ -1074,14 +1124,14 @@ export function TileEditorModal({
                     onChange={(event) => setTitle(event.target.value)}
                     placeholder="Writings"
                     autoFocus
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-[14px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
+                    className={inputClass}
                   />
                 </div>
               ) : null}
 
               {tileType !== 'section' ? (
                 <div>
-                  <span className="block text-[12px] font-semibold text-zinc-700 mb-2">Size</span>
+                  <span className={`block text-[12px] font-semibold mb-2 ${isDark ? 'text-zinc-300' : 'text-zinc-700'}`}>Size</span>
                   <div className="grid grid-cols-4 gap-2">
                     {(['1x1', '2x1', '1x2', '2x2'] as TileSize[]).map((option) => (
                       <button
@@ -1090,8 +1140,12 @@ export function TileEditorModal({
                         onClick={() => setSize(option)}
                         className={`py-2 rounded-xl text-[13px] font-semibold border transition-colors cursor-pointer ${
                           size === option
-                            ? 'bg-zinc-900 text-white border-zinc-900'
-                            : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
+                            ? isDark
+                              ? 'bg-white text-zinc-950 border-white'
+                              : 'bg-zinc-900 text-white border-zinc-900'
+                            : isDark
+                              ? 'bg-[#1C1C21] text-zinc-300 border-white/[0.10] hover:bg-white/[0.08]'
+                              : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
                         }`}
                       >
                         {option}
@@ -1102,7 +1156,14 @@ export function TileEditorModal({
               ) : null}
 
               {error ? (
-                <p role="alert" className="text-[13px] font-medium text-rose-600 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-100">
+                <p
+                  role="alert"
+                  className={`text-[13px] font-medium px-3.5 py-2 rounded-xl border ${
+                    isDark
+                      ? 'text-rose-300 bg-rose-500/15 border-rose-500/30'
+                      : 'text-rose-600 bg-rose-50 border-rose-100'
+                  }`}
+                >
                   {error}
                 </p>
               ) : null}
@@ -1111,14 +1172,20 @@ export function TileEditorModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-full text-[13px] font-semibold text-zinc-600 hover:bg-zinc-100 transition-colors cursor-pointer"
+                  className={`px-4 py-2 rounded-full text-[13px] font-semibold transition-colors cursor-pointer ${
+                    isDark ? 'text-zinc-400 hover:bg-white/10 hover:text-white' : 'text-zinc-600 hover:bg-zinc-100'
+                  }`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isUploading}
-                  className="px-5 py-2 rounded-full text-[13px] font-semibold bg-zinc-900 text-white hover:bg-zinc-800 disabled:opacity-50 transition-colors cursor-pointer"
+                  className={`px-5 py-2 rounded-full text-[13px] font-semibold disabled:opacity-50 transition-colors cursor-pointer ${
+                    isDark
+                      ? 'bg-white text-zinc-950 hover:bg-zinc-200'
+                      : 'bg-zinc-900 text-white hover:bg-zinc-800'
+                  }`}
                 >
                   {mode === 'create' ? 'Add tile' : 'Save changes'}
                 </button>

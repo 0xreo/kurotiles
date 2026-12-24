@@ -2,7 +2,12 @@ import { hashFileSha256 } from '../lib/fileHash';
 import { compressImageToWebP, compressImageToWebPFile } from '../lib/imageCompression';
 import { createSeedProfile } from '../lib/seedData';
 import { uploadFiles } from '../lib/uploadthing';
-import { ProfileDocument, ShowcaseCategory, ShowcaseStatus } from '../types/kurotiles';
+import {
+  ProfileDocument,
+  ProfileTheme,
+  ShowcaseCategory,
+  ShowcaseStatus,
+} from '../types/kurotiles';
 
 const PROFILES_STORAGE_KEY = 'kurotiles.profiles.v1';
 const LEGACY_STORAGE_KEY = 'kurotiles.profile.v1';
@@ -16,6 +21,7 @@ interface ApiProfilePayload {
   bio: string;
   avatarUrl: string | null;
   tiles: ProfileDocument['tiles'];
+  theme?: ProfileTheme;
   showcaseStatus?: ShowcaseStatus;
   showcaseCategory?: ShowcaseCategory | null;
   showcaseTagline?: string | null;
@@ -35,6 +41,7 @@ function mapApiProfileToDocument(payload: ApiProfilePayload): ProfileDocument {
       showcaseTagline: payload.showcaseTagline,
     },
     tiles: payload.tiles,
+    theme: payload.theme === 'dark' ? 'dark' : 'light',
   };
 }
 
@@ -70,7 +77,10 @@ function readDemoDocument(): ProfileDocument {
         const record = parsed as Record<string, unknown>;
         const demoCandidate = record[DEMO_HANDLE];
         if (isValidProfileDocument(demoCandidate)) {
-          return demoCandidate;
+          return {
+            ...demoCandidate,
+            theme: demoCandidate.theme === 'dark' ? 'dark' : 'light',
+          };
         }
       }
     }
@@ -188,6 +198,7 @@ export interface CreateProfileSeed {
   bio?: string;
   avatarUrl?: string;
   tiles?: ProfileDocument['tiles'];
+  theme?: ProfileTheme;
 }
 
 export async function createProfile(
@@ -204,6 +215,7 @@ export async function createProfile(
       bio: seed?.bio?.trim() || '',
       avatarUrl: seed?.avatarUrl || null,
       tiles: seed?.tiles ?? [],
+      theme: seed?.theme ?? 'light',
     }),
   });
 
@@ -240,6 +252,7 @@ export async function saveProfile(documentData: ProfileDocument): Promise<Profil
       bio: updated.profile.bio,
       avatarUrl: updated.profile.avatarUrl || null,
       tiles: updated.tiles,
+      theme: updated.theme === 'dark' ? 'dark' : 'light',
     }),
   });
 

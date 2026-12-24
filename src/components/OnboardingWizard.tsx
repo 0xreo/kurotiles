@@ -57,7 +57,7 @@ function getPreviewSpanClass(size: TemplatePreviewCell['size']): string {
 function TemplateMiniPreview({ cells }: { cells: TemplatePreviewCell[] }) {
   return (
     <div
-      className="w-full h-[136px] rounded-[16px] bg-[#FAFAFB] border border-black/6 p-2.5 grid grid-cols-4 auto-rows-[36px] gap-1.5 overflow-hidden"
+      className="w-full h-[136px] rounded-[16px] bg-[#FAFAFB] dark:bg-[#18181D] border border-black/6 dark:border-white/[0.08] p-2.5 grid grid-cols-4 auto-rows-[36px] gap-1.5 overflow-hidden"
       aria-hidden="true"
     >
       {cells.map((cell) => {
@@ -242,11 +242,11 @@ export function OnboardingWizard({
         : 'max-w-[500px]';
 
   return (
-    <div className="min-h-screen w-full bg-[#FAFAFB] flex flex-col items-center justify-center px-5 py-20 relative">
+    <div className="min-h-screen w-full bg-[#FAFAFB] dark:bg-[#09090B] flex flex-col items-center justify-center px-5 py-20 relative">
       <button
         type="button"
         onClick={onBackHome}
-        className="absolute top-6 left-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer"
+        className="absolute top-6 left-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50 transition-colors cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Home</span>
@@ -255,17 +255,17 @@ export function OnboardingWizard({
       <button
         type="button"
         onClick={() => void onSignOut()}
-        className="absolute top-6 right-6 text-[13px] font-medium text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer"
+        className="absolute top-6 right-6 text-[13px] font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50 transition-colors cursor-pointer"
       >
         Log out
       </button>
 
       <div className={`w-full ${cardWidthClass} transition-all duration-300`}>
-        <div className="rounded-[28px] bg-white border border-black/6 shadow-[0_20px_56px_rgba(0,0,0,0.06)] p-6 sm:p-8">
+        <div className="rounded-[28px] bg-white dark:bg-[#131316] border border-black/6 dark:border-white/[0.08] shadow-[0_20px_56px_rgba(0,0,0,0.06)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.65)] p-6 sm:p-8">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <KurotilesLogo size="sm" />
-              <span className="text-[12.5px] font-semibold text-zinc-400 tabular-nums">
+              <span className="text-[12.5px] font-semibold text-zinc-400 dark:text-zinc-500 tabular-nums">
                 Step {step} of {TOTAL_STEPS}
               </span>
             </div>
@@ -274,13 +274,13 @@ export function OnboardingWizard({
               <button
                 type="button"
                 onClick={() => setStep((prev) => Math.max(1, prev - 1) as 1 | 2 | 3 | 4 | 5)}
-                className="inline-flex items-center gap-1 text-[13px] font-semibold text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 text-[13px] font-semibold text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
               </button>
             ) : (
-              <span className="text-[12px] text-zinc-400 truncate max-w-[180px]">
+              <span className="text-[12px] text-zinc-400 dark:text-zinc-500 truncate max-w-[180px]">
                 {currentUser.email}
               </span>
             )}
@@ -291,7 +291,7 @@ export function OnboardingWizard({
               <span
                 key={index}
                 className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                  index <= step ? 'bg-[#6C7CFF]' : 'bg-zinc-100'
+                  index <= step ? 'bg-[#6C7CFF]' : 'bg-zinc-100 dark:bg-white/[0.08]'
                 }`}
               />
             ))}
@@ -313,10 +313,10 @@ export function OnboardingWizard({
                     }
                   }}
                 >
-                  <h1 className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0F0F11]">
+                  <h1 className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0F0F11] dark:text-zinc-50">
                     Confirm your handle
                   </h1>
-                  <p className="mt-1.5 text-[14.5px] text-zinc-500">
+                  <p className="mt-1.5 text-[14.5px] text-zinc-500 dark:text-zinc-400">
                     Pick the unique link where your Kurotiles page will live. You can edit it now.
                   </p>
 
@@ -325,15 +325,15 @@ export function OnboardingWizard({
                       Your username
                     </label>
                     <div
-                      className={`flex items-center rounded-[16px] border bg-[#FAFAFB] px-4 py-1.5 transition-colors focus-within:bg-white ${
+                      className={`flex items-center rounded-[16px] border bg-[#FAFAFB] dark:bg-[#18181D] px-4 py-1.5 transition-colors focus-within:bg-white dark:focus-within:bg-[#1C1C22] ${
                         handleStatus === 'invalid'
-                          ? 'border-rose-300 focus-within:border-rose-500'
+                          ? 'border-rose-300 focus-within:border-rose-500 dark:border-rose-500/50 dark:focus-within:border-rose-400'
                           : handleStatus === 'available'
-                            ? 'border-emerald-400 focus-within:border-emerald-500'
-                            : 'border-zinc-200 focus-within:border-[#6C7CFF]'
+                            ? 'border-emerald-400 focus-within:border-emerald-500 dark:border-emerald-500/50 dark:focus-within:border-emerald-400'
+                            : 'border-zinc-200 focus-within:border-[#6C7CFF] dark:border-white/12 dark:focus-within:border-[#6366F1]'
                       }`}
                     >
-                      <span className="text-[15.5px] font-semibold text-[#0F0F11] select-none shrink-0">
+                      <span className="text-[15.5px] font-semibold text-[#0F0F11] dark:text-zinc-300 select-none shrink-0">
                         kurotiles.app/
                       </span>
                       <input
@@ -345,7 +345,7 @@ export function OnboardingWizard({
                         autoFocus
                         autoComplete="off"
                         spellCheck={false}
-                        className="w-full py-2.5 bg-transparent text-[15.5px] font-semibold text-[#0F0F11] placeholder:text-zinc-400 placeholder:font-normal focus:outline-none"
+                        className="w-full py-2.5 bg-transparent text-[15.5px] font-semibold text-[#0F0F11] dark:text-zinc-50 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 placeholder:font-normal focus:outline-none"
                       />
                       {handleStatus === 'available' ? (
                         <CheckCircle2 className="w-4.5 h-4.5 text-emerald-500 shrink-0" aria-hidden="true" />
@@ -354,13 +354,13 @@ export function OnboardingWizard({
 
                     <div className="min-h-[24px] mt-2.5 text-[13px]">
                       {handleStatus === 'invalid' ? (
-                        <p role="alert" className="inline-flex items-center gap-1.5 font-medium text-rose-600">
+                        <p role="alert" className="inline-flex items-center gap-1.5 font-medium text-rose-600 dark:text-rose-400">
                           <AlertCircle className="w-4 h-4 shrink-0" />
                           <span>{handleError}</span>
                         </p>
                       ) : null}
                       {handleStatus === 'idle' ? (
-                        <p className="text-zinc-400">
+                        <p className="text-zinc-400 dark:text-zinc-500">
                           3–24 characters: lowercase letters, numbers, hyphens, or underscores.
                         </p>
                       ) : null}
@@ -386,11 +386,11 @@ export function OnboardingWizard({
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <h1 className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0F0F11]">
+                  <h1 className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0F0F11] dark:text-zinc-50">
                     How would you like to start?
                   </h1>
-                  <p className="mt-1.5 text-[14.5px] text-zinc-500">
-                    Creating <span className="font-semibold text-zinc-900">kurotiles.app/{normalizedHandle}</span>
+                  <p className="mt-1.5 text-[14.5px] text-zinc-500 dark:text-zinc-400">
+                    Creating <span className="font-semibold text-zinc-900 dark:text-zinc-100">kurotiles.app/{normalizedHandle}</span>
                   </p>
 
                   <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -398,16 +398,16 @@ export function OnboardingWizard({
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => void handleStartBlank()}
-                      className="text-left rounded-[22px] bg-[#FAFAFB] hover:bg-white border border-black/8 hover:border-zinc-900 p-6 transition-all shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_10px_24px_rgba(0,0,0,0.06)] cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed flex flex-col justify-between min-h-[188px] group"
+                      className="text-left rounded-[22px] bg-[#FAFAFB] hover:bg-white dark:bg-[#18181D] dark:hover:bg-[#1E1E24] border border-black/8 hover:border-zinc-900 dark:border-white/[0.08] dark:hover:border-white/25 p-6 transition-all shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_10px_24px_rgba(0,0,0,0.06)] dark:shadow-none cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed flex flex-col justify-between min-h-[188px] group"
                     >
-                      <span className="w-11 h-11 rounded-[14px] bg-white border border-black/6 text-zinc-900 inline-flex items-center justify-center group-hover:scale-105 transition-transform">
+                      <span className="w-11 h-11 rounded-[14px] bg-white dark:bg-white/10 border border-black/6 dark:border-white/10 text-zinc-900 dark:text-zinc-100 inline-flex items-center justify-center group-hover:scale-105 transition-transform">
                         <SquarePlus className="w-5 h-5" />
                       </span>
                       <div className="mt-6">
-                        <p className="text-[16px] font-bold tracking-[-0.015em] text-[#0F0F11]">
+                        <p className="text-[16px] font-bold tracking-[-0.015em] text-[#0F0F11] dark:text-zinc-50">
                           Start with a blank canvas
                         </p>
-                        <p className="mt-1.5 text-[13px] leading-[1.5] text-zinc-500">
+                        <p className="mt-1.5 text-[13px] leading-[1.5] text-zinc-500 dark:text-zinc-400">
                           Jump straight into the editor and build your grid tile by tile.
                         </p>
                       </div>
@@ -417,18 +417,18 @@ export function OnboardingWizard({
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => setStep(preselectedTemplate ? 5 : 3)}
-                      className="text-left rounded-[22px] bg-[#F4F6FF] hover:bg-[#EEF2FF] border border-[#6C7CFF]/25 hover:border-[#6C7CFF] p-6 transition-all shadow-[0_2px_8px_rgba(108,124,255,0.08)] hover:shadow-[0_10px_24px_rgba(108,124,255,0.16)] cursor-pointer flex flex-col justify-between min-h-[188px] group"
+                      className="text-left rounded-[22px] bg-[#F4F6FF] hover:bg-[#EEF2FF] dark:bg-indigo-500/12 dark:hover:bg-indigo-500/18 border border-[#6C7CFF]/25 hover:border-[#6C7CFF] dark:border-indigo-500/30 dark:hover:border-indigo-400 p-6 transition-all shadow-[0_2px_8px_rgba(108,124,255,0.08)] hover:shadow-[0_10px_24px_rgba(108,124,255,0.16)] dark:shadow-none cursor-pointer flex flex-col justify-between min-h-[188px] group"
                     >
                       <span className="w-11 h-11 rounded-[14px] bg-[#6C7CFF] text-white inline-flex items-center justify-center group-hover:scale-105 transition-transform">
                         <LayoutGrid className="w-5 h-5" />
                       </span>
                       <div className="mt-6">
-                        <p className="text-[16px] font-bold tracking-[-0.015em] text-[#0F0F11]">
+                        <p className="text-[16px] font-bold tracking-[-0.015em] text-[#0F0F11] dark:text-zinc-50">
                           {preselectedTemplate
                             ? `Use ${preselectedTemplate.name}`
                             : 'Pick from a template'}
                         </p>
-                        <p className="mt-1.5 text-[13px] leading-[1.5] text-zinc-600">
+                        <p className="mt-1.5 text-[13px] leading-[1.5] text-zinc-600 dark:text-zinc-300">
                           {preselectedTemplate
                             ? 'Customize your selected template and launch your page.'
                             : 'Start with a handcrafted layout tailored to your craft and tweak it.'}
@@ -439,7 +439,7 @@ export function OnboardingWizard({
 
                   {submitError ? (
                     <div className="mt-4 text-center">
-                      <p role="alert" className="text-[12.5px] font-medium text-rose-600">
+                      <p role="alert" className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400">
                         {submitError}
                       </p>
                     </div>
@@ -455,10 +455,10 @@ export function OnboardingWizard({
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <h1 className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0F0F11]">
+                  <h1 className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0F0F11] dark:text-zinc-50">
                     What best describes you?
                   </h1>
-                  <p className="mt-1.5 text-[14.5px] text-zinc-500">
+                  <p className="mt-1.5 text-[14.5px] text-zinc-500 dark:text-zinc-400">
                     We will show readymade grid templates tailored to your work.
                   </p>
 
@@ -482,18 +482,24 @@ export function OnboardingWizard({
                           }}
                           className={`text-left rounded-[16px] border px-4 py-3.5 transition-all cursor-pointer flex items-center justify-between gap-3 ${
                             active
-                              ? 'bg-[#0F0F11] text-white border-[#0F0F11] shadow-sm'
-                              : 'bg-[#FAFAFB] hover:bg-white text-[#0F0F11] border-black/8 hover:border-black/20'
+                              ? 'bg-[#0F0F11] text-white border-[#0F0F11] dark:bg-white dark:text-zinc-950 dark:border-white shadow-sm'
+                              : 'bg-[#FAFAFB] hover:bg-white text-[#0F0F11] border-black/8 hover:border-black/20 dark:bg-[#18181D] dark:hover:bg-[#1E1E24] dark:text-zinc-100 dark:border-white/[0.08] dark:hover:border-white/20'
                           }`}
                         >
                           <div className="min-w-0">
                             <p className="text-[14.5px] font-bold leading-snug">{option.label}</p>
-                            <p className={`text-[12px] mt-0.5 ${active ? 'text-zinc-300' : 'text-zinc-500'}`}>
+                            <p
+                              className={`text-[12px] mt-0.5 ${
+                                active
+                                  ? 'text-zinc-300 dark:text-zinc-600'
+                                  : 'text-zinc-500 dark:text-zinc-400'
+                              }`}
+                            >
                               {option.subtitle}
                             </p>
                           </div>
                           {active ? (
-                            <Check className="w-4 h-4 text-white shrink-0" />
+                            <Check className="w-4 h-4 text-white dark:text-zinc-950 shrink-0" />
                           ) : null}
                         </button>
                       );
@@ -510,7 +516,7 @@ export function OnboardingWizard({
                         className="overflow-hidden"
                       >
                         <div className="pt-4">
-                          <label htmlFor="custom-profession" className="block text-[13px] font-semibold text-zinc-700 mb-1.5">
+                          <label htmlFor="custom-profession" className="block text-[13px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                             Your role or profession
                           </label>
                           <input
@@ -520,7 +526,7 @@ export function OnboardingWizard({
                             onChange={(event) => setCustomProfession(event.target.value)}
                             placeholder="e.g., Architect, Musician, Researcher"
                             autoFocus
-                            className="w-full px-4 py-3 rounded-[14px] bg-[#FAFAFB] focus:bg-white border border-zinc-200 focus:border-[#6C7CFF] text-[14.5px] text-[#0F0F11] placeholder:text-zinc-400 focus:outline-none transition-colors"
+                            className="w-full px-4 py-3 rounded-[14px] bg-[#FAFAFB] focus:bg-white dark:bg-[#18181D] dark:focus:bg-[#1C1C22] border border-zinc-200 focus:border-[#6C7CFF] dark:border-white/12 dark:focus:border-[#6366F1] text-[14.5px] text-[#0F0F11] dark:text-zinc-50 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none transition-colors"
                           />
                         </div>
                       </motion.div>
@@ -546,10 +552,10 @@ export function OnboardingWizard({
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <h1 className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0F0F11]">
+                  <h1 className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0F0F11] dark:text-zinc-50">
                     Pick a readymade template
                   </h1>
-                  <p className="mt-1.5 text-[14.5px] text-zinc-500">
+                  <p className="mt-1.5 text-[14.5px] text-zinc-500 dark:text-zinc-400">
                     Every tile can be dragged, resized, recolored, or replaced once you open the editor.
                   </p>
 
@@ -563,14 +569,14 @@ export function OnboardingWizard({
                           onClick={() => setSelectedTemplateId(template.id)}
                           className={`text-left rounded-[22px] border p-3.5 transition-all cursor-pointer flex flex-col gap-3 ${
                             active
-                              ? 'bg-white border-[#6C7CFF] ring-2 ring-[#6C7CFF]/20 shadow-[0_12px_28px_rgba(108,124,255,0.14)]'
-                              : 'bg-[#FAFAFB] hover:bg-white border-black/8 hover:border-black/20'
+                              ? 'bg-white dark:bg-[#1C1C22] border-[#6C7CFF] ring-2 ring-[#6C7CFF]/20 shadow-[0_12px_28px_rgba(108,124,255,0.14)]'
+                              : 'bg-[#FAFAFB] hover:bg-white border-black/8 hover:border-black/20 dark:bg-[#18181D] dark:hover:bg-[#1C1C22] dark:border-white/[0.08] dark:hover:border-white/20'
                           }`}
                         >
                           <TemplateMiniPreview cells={template.preview} />
                           <div className="px-1 pb-1">
                             <div className="flex items-center justify-between gap-2">
-                              <p className="text-[15px] font-bold tracking-[-0.015em] text-[#0F0F11]">
+                              <p className="text-[15px] font-bold tracking-[-0.015em] text-[#0F0F11] dark:text-zinc-50">
                                 {template.name}
                               </p>
                               {active ? (
@@ -579,7 +585,7 @@ export function OnboardingWizard({
                                 </span>
                               ) : null}
                             </div>
-                            <p className="mt-1 text-[12.5px] leading-[1.45] text-zinc-500">
+                            <p className="mt-1 text-[12.5px] leading-[1.45] text-zinc-500 dark:text-zinc-400">
                               {template.description}
                             </p>
                           </div>
@@ -611,11 +617,11 @@ export function OnboardingWizard({
                     void handleFinishTemplate(false);
                   }}
                 >
-                  <h1 className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0F0F11]">
+                  <h1 className="text-[26px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0F0F11] dark:text-zinc-50">
                     Customize your template
                   </h1>
-                  <p className="mt-1.5 text-[14.5px] text-zinc-500">
-                    Optional — fill any fields you want for <span className="font-semibold text-zinc-900">{activeTemplate.name}</span>. Blank fields keep clean defaults.
+                  <p className="mt-1.5 text-[14.5px] text-zinc-500 dark:text-zinc-400">
+                    Optional — fill any fields you want for <span className="font-semibold text-zinc-900 dark:text-zinc-100">{activeTemplate.name}</span>. Blank fields keep clean defaults.
                   </p>
 
                   <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -636,7 +642,7 @@ export function OnboardingWizard({
                         >
                           <label
                             htmlFor={`tpl-field-${field.key}`}
-                            className="block text-[12.5px] font-semibold text-zinc-700 mb-1"
+                            className="block text-[12.5px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1"
                           >
                             {field.label}
                           </label>
@@ -652,7 +658,7 @@ export function OnboardingWizard({
                                 }))
                               }
                               placeholder={placeholder}
-                              className="w-full px-3.5 py-2.5 rounded-[13px] bg-[#FAFAFB] focus:bg-white border border-zinc-200 focus:border-[#6C7CFF] text-[14px] text-[#0F0F11] placeholder:text-zinc-400 focus:outline-none transition-colors resize-none"
+                              className="w-full px-3.5 py-2.5 rounded-[13px] bg-[#FAFAFB] focus:bg-white dark:bg-[#18181D] dark:focus:bg-[#1C1C22] border border-zinc-200 focus:border-[#6C7CFF] dark:border-white/12 dark:focus:border-[#6366F1] text-[14px] text-[#0F0F11] dark:text-zinc-50 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none transition-colors resize-none"
                             />
                           ) : (
                             <input
@@ -667,7 +673,7 @@ export function OnboardingWizard({
                               }
                               placeholder={placeholder}
                               autoComplete="off"
-                              className="w-full px-3.5 py-2.5 rounded-[13px] bg-[#FAFAFB] focus:bg-white border border-zinc-200 focus:border-[#6C7CFF] text-[14px] text-[#0F0F11] placeholder:text-zinc-400 focus:outline-none transition-colors"
+                              className="w-full px-3.5 py-2.5 rounded-[13px] bg-[#FAFAFB] focus:bg-white dark:bg-[#18181D] dark:focus:bg-[#1C1C22] border border-zinc-200 focus:border-[#6C7CFF] dark:border-white/12 dark:focus:border-[#6366F1] text-[14px] text-[#0F0F11] dark:text-zinc-50 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none transition-colors"
                             />
                           )}
                         </div>
@@ -677,7 +683,7 @@ export function OnboardingWizard({
 
                   {submitError ? (
                     <div className="mt-4 text-center">
-                      <p role="alert" className="text-[12.5px] font-medium text-rose-600">
+                      <p role="alert" className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400">
                         {submitError}
                       </p>
                     </div>
@@ -695,7 +701,7 @@ export function OnboardingWizard({
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => void handleFinishTemplate(true)}
-                      className="w-full py-2.5 px-5 rounded-[12px] text-[13.5px] font-semibold text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      className="w-full py-2.5 px-5 rounded-[12px] text-[13.5px] font-semibold text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.06] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
                       Skip for now
                     </button>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, ChevronRight, Lock } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { PlatformId } from '../types/kurotiles';
 import { BrandIcon } from './BrandIcon';
 import { MapTileContent } from './MapTileContent';
@@ -648,14 +649,14 @@ function QuoteMarkSvg({ className }: { className: string }) {
   );
 }
 
-function renderShowcaseTile(tile: ShowcaseTile) {
+function renderShowcaseTile(tile: ShowcaseTile, isSiteDark: boolean) {
   const placementClass = `${COL_SPAN_CLASS[tile.colSpan]} ${ROW_SPAN_CLASS[tile.rowSpan]} ${LG_COL_START_CLASS[tile.colStart]} ${LG_ROW_START_CLASS[tile.rowStart]}`;
-  const cardBase = `${placementClass} rounded-[22px] border border-black/[0.06] overflow-hidden hover:-translate-y-0.5 transition-transform duration-200`;
+  const cardBase = `${placementClass} rounded-[22px] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden hover:-translate-y-0.5 transition-transform duration-200`;
 
   switch (tile.kind) {
     case 'photo':
       return (
-        <div key={tile.id} className={`${cardBase} relative bg-zinc-100 shadow-[0_4px_14px_rgba(0,0,0,0.04)]`}>
+        <div key={tile.id} className={`${cardBase} relative bg-zinc-100 dark:bg-[#18181D] shadow-[0_4px_14px_rgba(0,0,0,0.04)]`}>
           <img
             src={tile.imageSrc}
             alt={tile.alt}
@@ -674,7 +675,7 @@ function renderShowcaseTile(tile: ShowcaseTile) {
                   className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md shadow-xs truncate max-w-full ${
                     tile.darkPill
                       ? 'bg-zinc-950/80 text-white border border-white/10'
-                      : 'bg-white/92 text-zinc-900'
+                      : 'bg-white/92 dark:bg-zinc-950/80 text-zinc-900 dark:text-zinc-100 dark:border dark:border-white/10'
                   }`}
                 >
                   {tile.pill}
@@ -695,7 +696,7 @@ function renderShowcaseTile(tile: ShowcaseTile) {
         <div
           key={tile.id}
           style={{ background: tile.bgStyle }}
-          className={`${cardBase} flex items-center justify-center text-white shadow-[0_4px_14px_rgba(0,0,0,0.06)]`}
+          className={`${cardBase} flex items-center justify-center text-white shadow-[0_4px_14px_rgba(0,0,0,0.06)] dark:border-white/[0.10]`}
         >
           <BrandIcon platform={tile.platform} className="w-7 h-7 text-white" />
         </div>
@@ -706,7 +707,7 @@ function renderShowcaseTile(tile: ShowcaseTile) {
         <div
           key={tile.id}
           style={{ backgroundColor: tile.bgColor }}
-          className={`${cardBase} p-4 text-white flex flex-col justify-between shadow-[0_4px_16px_rgba(0,0,0,0.08)]`}
+          className={`${cardBase} p-4 text-white flex flex-col justify-between shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:border-white/[0.10]`}
         >
           <div className="flex items-center justify-between gap-2">
             <BrandIcon platform={tile.platform} className="w-5 h-5 text-white shrink-0" />
@@ -735,19 +736,19 @@ function renderShowcaseTile(tile: ShowcaseTile) {
       return (
         <div
           key={tile.id}
-          className={`${cardBase} bg-white p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-[0_2px_10px_rgba(0,0,0,0.03)]`}
+          className={`${cardBase} bg-white dark:bg-[#18181D] p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-none`}
         >
           <div className="flex items-center gap-3 min-w-0 flex-1">
             {tile.showFigma ? (
-              <span className="w-9 h-9 rounded-[11px] bg-zinc-50 border border-black/6 inline-flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-[11px] bg-zinc-50 dark:bg-white/[0.06] border border-black/6 dark:border-white/10 inline-flex items-center justify-center shrink-0">
                 <FigmaMark className="w-5 h-5" />
               </span>
             ) : null}
             <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-bold tracking-[-0.02em] text-zinc-900 truncate">
+              <p className="text-[14px] font-bold tracking-[-0.02em] text-zinc-900 dark:text-zinc-50 truncate">
                 {tile.title}
               </p>
-              <p className="mt-0.5 text-[12px] text-zinc-500 truncate">{tile.subtitle}</p>
+              <p className="mt-0.5 text-[12px] text-zinc-500 dark:text-zinc-400 truncate">{tile.subtitle}</p>
             </div>
           </div>
 
@@ -757,10 +758,10 @@ function renderShowcaseTile(tile: ShowcaseTile) {
               alt={tile.thumbnailAlt ?? tile.title}
               decoding="async"
               referrerPolicy="no-referrer"
-              className="w-[78px] h-[78px] rounded-[14px] object-cover border border-black/6 shrink-0"
+              className="w-[78px] h-[78px] rounded-[14px] object-cover border border-black/6 dark:border-white/10 shrink-0"
             />
           ) : (
-            <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+            <ChevronRight className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" />
           )}
         </div>
       );
@@ -769,17 +770,37 @@ function renderShowcaseTile(tile: ShowcaseTile) {
       return (
         <div
           key={tile.id}
-          className={`${cardBase} p-4 flex flex-col justify-between shadow-[0_2px_10px_rgba(0,0,0,0.03)] ${
-            tile.tone === 'cream' ? 'bg-[#FDF9E7]' : 'bg-white'
+          className={`${cardBase} p-4 flex flex-col justify-between shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-none ${
+            tile.tone === 'cream'
+              ? 'bg-[#FDF9E7] dark:bg-[#1C1811] dark:border-amber-200/15'
+              : 'bg-white dark:bg-[#18181D]'
           }`}
         >
-          <QuoteMarkSvg className="w-4 h-4 text-zinc-900/25 shrink-0" />
+          <QuoteMarkSvg
+            className={`w-4 h-4 shrink-0 ${
+              tile.tone === 'cream'
+                ? 'text-zinc-900/25 dark:text-amber-200/35'
+                : 'text-zinc-900/25 dark:text-zinc-50/25'
+            }`}
+          />
           <div className="min-w-0">
-            <p className="text-[13px] font-medium italic leading-[1.35] tracking-[-0.015em] text-zinc-900 line-clamp-2">
+            <p
+              className={`text-[13px] font-medium italic leading-[1.35] tracking-[-0.015em] line-clamp-2 ${
+                tile.tone === 'cream'
+                  ? 'text-zinc-900 dark:text-amber-100'
+                  : 'text-zinc-900 dark:text-zinc-100'
+              }`}
+            >
               {tile.quote}
             </p>
             {tile.author ? (
-              <p className="mt-0.5 text-[11px] font-medium text-zinc-500 truncate">
+              <p
+                className={`mt-0.5 text-[11px] font-medium truncate ${
+                  tile.tone === 'cream'
+                    ? 'text-zinc-500 dark:text-amber-200/70'
+                    : 'text-zinc-500 dark:text-zinc-400'
+                }`}
+              >
                 — {tile.author}
               </p>
             ) : null}
@@ -790,10 +811,10 @@ function renderShowcaseTile(tile: ShowcaseTile) {
     case 'note': {
       const surfaceClass =
         tile.tone === 'dark'
-          ? 'bg-[#09090B] text-white border-white/10'
+          ? 'bg-[#09090B] dark:bg-[#1C1C22] text-white border-white/10 dark:border-white/[0.12]'
           : tile.tone === 'cream'
-            ? 'bg-[#FDF9E7] text-zinc-900'
-            : 'bg-zinc-50 text-zinc-900 border-zinc-200/80';
+            ? 'bg-[#FDF9E7] dark:bg-[#1C1811] text-zinc-900 dark:text-amber-100 dark:border-amber-200/15'
+            : 'bg-zinc-50 dark:bg-[#18181D] text-zinc-900 dark:text-zinc-100 border-zinc-200/80 dark:border-white/[0.08]';
 
       if (tile.colSpan === 2 && tile.rowSpan === 2 && tile.metrics) {
         return (
@@ -829,7 +850,7 @@ function renderShowcaseTile(tile: ShowcaseTile) {
         return (
           <div
             key={tile.id}
-            className={`${cardBase} ${surfaceClass} p-4 flex flex-col justify-between shadow-[0_2px_10px_rgba(0,0,0,0.03)]`}
+            className={`${cardBase} ${surfaceClass} p-4 flex flex-col justify-between shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-none`}
           >
             {tile.eyebrow ? (
               <span className="font-mono text-[10.5px] font-semibold tracking-[0.08em] uppercase text-zinc-400">
@@ -839,7 +860,7 @@ function renderShowcaseTile(tile: ShowcaseTile) {
               <span />
             )}
             {tile.body ? (
-              <p className="text-[13px] font-semibold leading-[1.45] tracking-[-0.015em] text-zinc-800 line-clamp-6">
+              <p className="text-[13px] font-semibold leading-[1.45] tracking-[-0.015em] text-zinc-800 dark:text-zinc-200 line-clamp-6">
                 {tile.body}
               </p>
             ) : null}
@@ -850,7 +871,7 @@ function renderShowcaseTile(tile: ShowcaseTile) {
       return (
         <div
           key={tile.id}
-          className={`${cardBase} ${surfaceClass} p-4 flex flex-col justify-between shadow-[0_2px_10px_rgba(0,0,0,0.03)]`}
+          className={`${cardBase} ${surfaceClass} p-4 flex flex-col justify-between shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-none`}
         >
           <div className="flex items-center justify-between gap-2">
             {tile.statusDot ? (
@@ -884,7 +905,11 @@ function renderShowcaseTile(tile: ShowcaseTile) {
             {tile.body ? (
               <p
                 className={`mt-0.5 text-[11.5px] truncate ${
-                  tile.tone === 'dark' ? 'text-zinc-400' : 'text-zinc-600'
+                  tile.tone === 'dark'
+                    ? 'text-zinc-400'
+                    : tile.tone === 'cream'
+                      ? 'text-zinc-600 dark:text-amber-200/70'
+                      : 'text-zinc-600 dark:text-zinc-400'
                 }`}
               >
                 {tile.body}
@@ -899,13 +924,14 @@ function renderShowcaseTile(tile: ShowcaseTile) {
       return (
         <div
           key={tile.id}
-          className={`${cardBase} bg-[#EDF4EA] shadow-[0_2px_10px_rgba(0,0,0,0.03)]`}
+          className={`${cardBase} bg-[#EDF4EA] dark:bg-[#16171B] shadow-[0_2px_10px_rgba(0,0,0,0.03)] dark:shadow-none`}
         >
           <MapTileContent
             label={tile.label}
             latitude={tile.latitude}
             longitude={tile.longitude}
             zoom={tile.zoom}
+            isDark={isSiteDark}
           />
         </div>
       );
@@ -916,7 +942,14 @@ export function ShowcaseSection() {
   const [activeId, setActiveId] = useState<ProfessionId>('designer');
   const [isCardHovered, setIsCardHovered] = useState(false);
   const [isInView, setIsInView] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const { resolvedTheme } = useTheme();
+  const isSiteDark = mounted && resolvedTheme === 'dark';
   const sectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const activePersona =
     SHOWCASE_PERSONAS.find((item) => item.id === activeId) || SHOWCASE_PERSONAS[0];
@@ -964,17 +997,17 @@ export function ShowcaseSection() {
       ref={sectionRef}
       id="showcase"
       aria-labelledby="showcase-heading"
-      className="w-full bg-[#FAFAFB] border-t border-black/5 py-20 sm:py-24 px-5 sm:px-8"
+      className="w-full bg-[#FAFAFB] dark:bg-[#0D0D10] border-t border-black/5 dark:border-white/[0.08] py-20 sm:py-24 px-5 sm:px-8"
     >
       <div className="max-w-[1160px] mx-auto">
         <div data-scroll-reveal className="text-center max-w-[600px] mx-auto">
           <h2
             id="showcase-heading"
-            className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.035em] leading-[1.1] text-[#0F0F11] text-balance"
+            className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.035em] leading-[1.1] text-[#0F0F11] dark:text-zinc-50 text-balance"
           >
             One grid, tailored to every craft.
           </h2>
-          <p className="mt-3.5 text-[16px] text-[#52525B] leading-[1.6]">
+          <p className="mt-3.5 text-[16px] text-[#52525B] dark:text-zinc-400 leading-[1.6]">
             Explore six demo layouts across disciplines — same calm surface, completely different rhythm.
           </p>
         </div>
@@ -995,8 +1028,8 @@ export function ShowcaseSection() {
                 onClick={() => setActiveId(persona.id)}
                 className={`px-4 py-2 rounded-full text-[13.5px] font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'bg-[#0F0F11] text-white shadow-sm'
-                    : 'text-zinc-600 hover:text-zinc-950 hover:bg-black/[0.04]'
+                    ? 'bg-[#0F0F11] text-white dark:bg-white dark:text-zinc-950 shadow-sm'
+                    : 'text-zinc-600 hover:text-zinc-950 hover:bg-black/[0.04] dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {persona.tabLabel}
@@ -1009,20 +1042,20 @@ export function ShowcaseSection() {
           data-showcase-frame
           onMouseEnter={() => setIsCardHovered(true)}
           onMouseLeave={() => setIsCardHovered(false)}
-          className="mt-7 rounded-[28px] bg-white border border-zinc-200/80 shadow-[0_24px_70px_-24px_rgba(0,0,0,0.12)] overflow-hidden"
+          className="mt-7 rounded-[28px] bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.09] shadow-[0_24px_70px_-24px_rgba(0,0,0,0.12)] dark:shadow-[0_24px_70px_-24px_rgba(0,0,0,0.75)] overflow-hidden"
         >
-          <div className="h-12 px-4 sm:px-5 bg-[#FAFAFB] border-b border-black/6 flex items-center justify-between gap-4">
+          <div className="h-12 px-4 sm:px-5 bg-[#FAFAFB] dark:bg-[#141418] border-b border-black/6 dark:border-white/[0.08] flex items-center justify-between gap-4">
             <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-              <span className="w-3 h-3 rounded-full bg-zinc-200" />
-              <span className="w-3 h-3 rounded-full bg-zinc-200" />
-              <span className="w-3 h-3 rounded-full bg-zinc-200" />
+              <span className="w-3 h-3 rounded-full bg-zinc-200 dark:bg-white/15" />
+              <span className="w-3 h-3 rounded-full bg-zinc-200 dark:bg-white/15" />
+              <span className="w-3 h-3 rounded-full bg-zinc-200 dark:bg-white/15" />
             </div>
 
-            <div className="px-4 py-1 rounded-full bg-white border border-black/6 text-[12px] font-medium text-zinc-500 inline-flex items-center gap-1.5 truncate max-w-[260px]">
-              <Lock className="w-3 h-3 text-zinc-400 shrink-0" aria-hidden="true" />
+            <div className="px-4 py-1 rounded-full bg-white dark:bg-[#18181D] border border-black/6 dark:border-white/[0.08] text-[12px] font-medium text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1.5 truncate max-w-[260px]">
+              <Lock className="w-3 h-3 text-zinc-400 dark:text-zinc-500 shrink-0" aria-hidden="true" />
               <span className="truncate">
                 kurotiles.app/
-                <span className="text-zinc-900 font-semibold">{activePersona.handle}</span>
+                <span className="text-zinc-900 dark:text-zinc-100 font-semibold">{activePersona.handle}</span>
               </span>
             </div>
 
@@ -1037,7 +1070,7 @@ export function ShowcaseSection() {
             </div>
           </div>
 
-          <div className="p-5 sm:p-8 lg:p-10 bg-white overflow-hidden">
+          <div className="p-5 sm:p-8 lg:p-10 bg-white dark:bg-[#111114] overflow-hidden">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activePersona.id}
@@ -1056,7 +1089,7 @@ export function ShowcaseSection() {
                 data-testid={`showcase-panel-${activePersona.id}`}
               >
                 <div className="w-full lg:w-[240px] lg:shrink-0 flex flex-col items-start text-left">
-                  <div className="h-20 w-20 sm:h-24 sm:w-24 lg:h-28 lg:w-28 rounded-full overflow-hidden border border-black/6 shadow-sm shrink-0">
+                  <div className="h-20 w-20 sm:h-24 sm:w-24 lg:h-28 lg:w-28 rounded-full overflow-hidden border border-black/6 dark:border-white/10 shadow-sm shrink-0">
                     <img
                       src={activePersona.avatarUrl}
                       alt={activePersona.name}
@@ -1065,16 +1098,16 @@ export function ShowcaseSection() {
                       className="h-full w-full object-cover"
                     />
                   </div>
-                  <h3 className="mt-4 text-2xl sm:text-[26px] font-bold tracking-[-0.025em] leading-[1.15] text-zinc-950">
+                  <h3 className="mt-4 text-2xl sm:text-[26px] font-bold tracking-[-0.025em] leading-[1.15] text-zinc-950 dark:text-zinc-50">
                     {activePersona.name}
                   </h3>
-                  <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-zinc-500 max-w-[30ch]">
+                  <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-zinc-500 dark:text-zinc-400 max-w-[30ch]">
                     {activePersona.bio}
                   </p>
                 </div>
 
                 <div className="w-full flex-1 min-w-0 grid grid-cols-2 lg:grid-cols-4 auto-rows-[108px] lg:auto-rows-[116px] gap-3.5 grid-flow-dense">
-                  {activePersona.tiles.map(renderShowcaseTile)}
+                  {activePersona.tiles.map((tile) => renderShowcaseTile(tile, isSiteDark))}
                 </div>
               </motion.div>
             </AnimatePresence>

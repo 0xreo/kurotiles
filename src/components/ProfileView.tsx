@@ -5,6 +5,7 @@ import {
   AuthUser,
   Profile,
   ProfileDocument,
+  ProfileTheme,
   ShowcaseCategory,
   ShowcaseStatus,
   Tile,
@@ -32,6 +33,7 @@ import {
 } from '../lib/gridEngine';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
 import { fileToDataUrl } from '../lib/cropImage';
+import { runCircularThemeTransition } from '../lib/themeTransition';
 import { AvatarEditorModal, AvatarEditorMode } from './AvatarEditorModal';
 import { ProfileOwnerMenu } from './ProfileOwnerMenu';
 import { ProfileSidebar } from './ProfileSidebar';
@@ -118,8 +120,30 @@ export function ProfileView({
   const saveSeqRef = useRef<number>(0);
   const latestDocRef = useRef<ProfileDocument>(initialDocument);
   const activeUploadCountRef = useRef<number>(0);
+  const initialBodyStyleRef = useRef<{ bg: string; color: string } | null>(null);
 
   const isDemo = doc.profile.handle === DEMO_HANDLE;
+  const isDark = (doc.theme ?? 'light') === 'dark';
+
+  useEffect(() => {
+    if (initialBodyStyleRef.current === null) {
+      initialBodyStyleRef.current = {
+        bg: document.body.style.backgroundColor,
+        color: document.body.style.color,
+      };
+    }
+    document.body.style.backgroundColor = isDark ? '#09090B' : '#FFFFFF';
+    document.body.style.color = isDark ? '#FAFAFA' : '#0F0F11';
+  }, [isDark]);
+
+  useEffect(() => {
+    return () => {
+      if (initialBodyStyleRef.current) {
+        document.body.style.backgroundColor = initialBodyStyleRef.current.bg;
+        document.body.style.color = initialBodyStyleRef.current.color;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     setDoc(initialDocument);
@@ -335,6 +359,7 @@ export function ProfileView({
           displayName: pendingDoc.profile.displayName,
           bio: pendingDoc.profile.bio,
           avatarUrl: pendingDoc.profile.avatarUrl || null,
+          theme: pendingDoc.theme === 'dark' ? 'dark' : 'light',
           tiles: pendingDoc.tiles,
         }),
       }).catch(() => undefined);
@@ -347,6 +372,32 @@ export function ProfileView({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
+
+  const handleToggleTheme = useCallback(
+    (triggerEl: HTMLElement) => {
+      if (!canEdit) {
+        return;
+      }
+      const nextTheme: ProfileTheme =
+        (latestDocRef.current.theme ?? 'light') === 'dark' ? 'light' : 'dark';
+      const nextDoc: ProfileDocument = {
+        ...latestDocRef.current,
+        theme: nextTheme,
+      };
+      runCircularThemeTransition(triggerEl, () => {
+        if (initialBodyStyleRef.current === null) {
+          initialBodyStyleRef.current = {
+            bg: document.body.style.backgroundColor,
+            color: document.body.style.color,
+          };
+        }
+        document.body.style.backgroundColor = nextTheme === 'dark' ? '#09090B' : '#FFFFFF';
+        document.body.style.color = nextTheme === 'dark' ? '#FAFAFA' : '#0F0F11';
+        persistDocument(nextDoc);
+      });
+    },
+    [canEdit, persistDocument]
+  );
 
   const activeEditMode = canEdit && isEditMode;
   const isOwnerView = canEdit && !isDemo;
@@ -597,7 +648,11 @@ export function ProfileView({
   return (
     <div
       className={`min-h-screen overflow-x-clip ${
-        !isMobileViewport && effectiveViewport === 'mobile' ? 'bg-zinc-50/70' : 'bg-white'
+        isDark
+          ? 'bg-[#09090B] text-[#FAFAFA]'
+          : !isMobileViewport && effectiveViewport === 'mobile'
+            ? 'bg-zinc-50/70'
+            : 'bg-white'
       } transition-colors duration-200`}
     >
       <Toast toast={toast} />
@@ -608,6 +663,8 @@ export function ProfileView({
           currentHandle={doc.profile.handle}
           showDesktopSignOut
           showGithub={false}
+          showThemeToggle={false}
+          isDark={isDark}
         />
       ) : null}
 
@@ -630,7 +687,9 @@ export function ProfileView({
             isMobileViewport
               ? 'w-full flex flex-col items-start'
               : effectiveViewport === 'mobile'
-                ? 'w-full max-w-[390px] rounded-[40px] bg-white border border-black/8 shadow-[0_24px_64px_rgba(0,0,0,0.08)] px-5 pt-8 pb-10'
+                ? isDark
+                  ? 'w-full max-w-[390px] rounded-[40px] bg-[#09090B] border border-white/[0.10] shadow-[0_24px_64px_rgba(0,0,0,0.6)] px-5 pt-8 pb-10'
+                  : 'w-full max-w-[390px] rounded-[40px] bg-white border border-black/8 shadow-[0_24px_64px_rgba(0,0,0,0.08)] px-5 pt-8 pb-10'
                 : 'flex flex-col lg:flex-row gap-10 lg:gap-16 items-start'
           }
           data-testid={!isMobileViewport && effectiveViewport === 'mobile' ? 'mobile-frame' : undefined}
@@ -640,9 +699,10 @@ export function ProfileView({
             viewport={effectiveViewport}
             isEditMode={activeEditMode}
             isDemo={isDemo}
+            isDark={isDark}
             avatarPreviewUrl={avatarPreviewUrl}
             avatarUploadProgress={avatarUploadProgress}
-            footerSlot={showVisitorFooter ? <ProfileVisitorFooter /> : undefined}
+            footerSlot={showVisitorFooter ? <ProfileVisitorFooter isDark={isDark} /> : undefined}
             onUpdateProfile={handleUpdateProfile}
             onOpenAvatarManager={() =>
               setAvatarModal({ open: true, mode: 'manage', file: null })
@@ -663,6 +723,7 @@ export function ProfileView({
               viewportReady={viewportReady}
               isMobileViewport={isMobileViewport}
               isEditMode={activeEditMode}
+              isDark={isDark}
               selectedTileId={selectedTileId}
               onSelectTile={setSelectedTileId}
               onSectionsCommit={handleSectionsCommit}
@@ -676,8 +737,12 @@ export function ProfileView({
         </div>
 
         {showVisitorFooter ? (
-          <div className="mt-12 mb-10 flex justify-center border-t border-zinc-100 pt-8 lg:hidden">
-            <ProfileVisitorFooter />
+          <div
+            className={`mt-12 mb-10 flex justify-center border-t pt-8 lg:hidden ${
+              isDark ? 'border-white/10' : 'border-zinc-100'
+            }`}
+          >
+            <ProfileVisitorFooter isDark={isDark} />
           </div>
         ) : null}
       </main>
@@ -690,6 +755,7 @@ export function ProfileView({
               <SelectedTileBar
                 tile={selectedTile}
                 cols={2}
+                isDark={isDark}
                 onResize={handleResize}
                 onEdit={handleOpenEdit}
                 onDelete={handleDelete}
@@ -702,9 +768,10 @@ export function ProfileView({
             viewport={effectiveViewport}
             showViewportToggle={!isMobileViewport}
             isEditMode={activeEditMode}
+            isDark={isDark}
             copiedShare={false}
             saveStatus={saveStatus}
-            leadingSlot={isOwnerView ? <ProfileOwnerMenu /> : undefined}
+            leadingSlot={isOwnerView ? <ProfileOwnerMenu isDark={isDark} /> : undefined}
             onShare={() => {
               setShareModalTab('share');
               setShareModalOpen(true);
@@ -719,12 +786,14 @@ export function ProfileView({
                 return !prev;
               });
             }}
+            onToggleTheme={handleToggleTheme}
           />
 
           <ShareModal
             open={shareModalOpen}
             doc={doc}
             isDemo={isDemo}
+            isDark={isDark}
             initialTab={shareModalTab}
             onClose={() => setShareModalOpen(false)}
             onBeforeDownload={flushPendingSave}
@@ -737,6 +806,7 @@ export function ProfileView({
             initialFile={avatarModal.file}
             currentAvatarUrl={doc.profile.avatarUrl}
             displayName={doc.profile.displayName}
+            isDark={isDark}
             onClose={() => setAvatarModal({ open: false, mode: 'manage', file: null })}
             onSaveCroppedFile={handleSaveCroppedAvatar}
             onRemove={handleRemoveAvatar}
@@ -752,6 +822,7 @@ export function ProfileView({
             onUploadImage={handleModalUploadImage}
             canScrapeMetadata={!isDemo && Boolean(currentUser)}
             isDemo={isDemo}
+            isDark={isDark}
             viewport={effectiveViewport}
           />
         </>

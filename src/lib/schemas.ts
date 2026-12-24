@@ -131,12 +131,15 @@ export const usernameSchema = z
     message: 'This username is reserved.',
   });
 
+export const profileThemeSchema = z.enum(['light', 'dark']);
+
 export const createProfileInputSchema = z.object({
   username: usernameSchema,
   displayName: z.string().trim().min(1).max(80),
   bio: z.string().max(400).default(''),
   avatarUrl: optionalSafeUrlSchema.nullable().optional(),
   tiles: z.array(tileSchema).max(100).default([]),
+  theme: profileThemeSchema.default('light'),
 });
 
 export const updateProfileInputSchema = z.object({
@@ -144,6 +147,7 @@ export const updateProfileInputSchema = z.object({
   bio: z.string().max(400).optional(),
   avatarUrl: optionalSafeUrlSchema.nullable().optional(),
   tiles: z.array(tileSchema).max(100).optional(),
+  theme: profileThemeSchema.optional(),
 });
 
 export const SHOWCASE_CATEGORIES = [

@@ -30,6 +30,7 @@ export async function GET(
       bio: profiles.bio,
       avatarUrl: profiles.avatarUrl,
       tiles: profiles.tiles,
+      theme: profiles.theme,
     })
     .from(profiles)
     .where(eq(profiles.username, parsedUsername.data))
@@ -68,6 +69,7 @@ export async function PATCH(
       bio: profiles.bio,
       avatarUrl: profiles.avatarUrl,
       tiles: profiles.tiles,
+      theme: profiles.theme,
     })
     .from(profiles)
     .where(eq(profiles.username, normalized))
@@ -102,6 +104,7 @@ export async function PATCH(
   const nextAvatarUrl =
     parsed.data.avatarUrl !== undefined ? parsed.data.avatarUrl : existing.avatarUrl;
   const nextTiles = parsed.data.tiles ?? existing.tiles;
+  const nextTheme = parsed.data.theme ?? existing.theme;
 
   const previousKeys = extractUploadThingKeys(existing.avatarUrl, existing.tiles);
   const nextKeys = extractUploadThingKeys(nextAvatarUrl, nextTiles);
@@ -114,6 +117,7 @@ export async function PATCH(
       bio: nextBio,
       avatarUrl: nextAvatarUrl,
       tiles: nextTiles,
+      theme: nextTheme,
       updatedAt: new Date(),
     })
     .where(eq(profiles.id, existing.id))
@@ -125,6 +129,7 @@ export async function PATCH(
       bio: profiles.bio,
       avatarUrl: profiles.avatarUrl,
       tiles: profiles.tiles,
+      theme: profiles.theme,
       showcaseStatus: profiles.showcaseStatus,
       showcaseCategory: profiles.showcaseCategory,
       showcaseTagline: profiles.showcaseTagline,
