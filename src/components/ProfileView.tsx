@@ -556,6 +556,7 @@ export function ProfileView({
         hideDemo={isDemo}
         currentHandle={doc.profile.handle}
         showDesktopSignOut
+        showGithub={false}
       />
 
       <main

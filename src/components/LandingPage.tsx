@@ -9,12 +9,14 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { ArrowUpRight, Coffee, Image as ImageIcon, Layers, Monitor, Smartphone } from 'lucide-react';
 import { DEMO_HANDLE } from '@/services/profileService';
+import { KUROTILES_GITHUB_URL } from '@/lib/constants';
 import { AuthUser, PlatformId } from '../types/kurotiles';
 import { PLATFORM_REGISTRY } from '../lib/platforms';
 import { BrandIcon } from './BrandIcon';
 import { InlineClaimForm } from './InlineClaimForm';
 import { KurotilesLogo } from './KurotilesLogo';
 import { ShowcaseSection } from './ShowcaseSection';
+import { GithubRepoLink } from './SiteHeader';
 
 interface LandingPageProps {
   currentUser: AuthUser | null;
@@ -383,6 +385,9 @@ export function LandingPage({
         data-hero-section
         className="min-h-[92vh] w-full bg-white relative overflow-hidden flex items-center justify-center"
       >
+        <div className="absolute top-5 right-5 sm:top-6 sm:right-10 lg:right-16 z-20">
+          <GithubRepoLink />
+        </div>
         <div className="hidden lg:block pointer-events-none select-none" aria-hidden="true">
           <div
             data-hero-parallax
@@ -929,7 +934,7 @@ export function LandingPage({
             <div className="flex flex-col gap-2.5">
               <span className="font-semibold text-[#0F0F11]">Project</span>
               <a
-                href="https://github.com"
+                href={KUROTILES_GITHUB_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-zinc-500 hover:text-zinc-900 transition-colors"
