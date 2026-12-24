@@ -1,13 +1,20 @@
 {
   "name": "kurotiles",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "license": "FSL-1.1-MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/0xreo/kurotiles"
+  },
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/lib/kurotiles.test.ts"
+    "test": "tsx --test src/lib/kurotiles.test.ts",
+    "release:patch": "npm version patch -m \"Release v%s\" && git push --follow-tags",
+    "release:minor": "npm version minor -m \"Release v%s\" && git push --follow-tags"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.31",
