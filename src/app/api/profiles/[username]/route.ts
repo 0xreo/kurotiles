@@ -198,6 +198,9 @@ export async function PATCH(
 
   revalidatePath(`/${normalized}`);
   revalidatePath(`/${normalized}/opengraph-image`);
+  if (updated.showcaseStatus === 'approved') {
+    revalidatePath('/showcase');
+  }
 
   return NextResponse.json(updated);
 }

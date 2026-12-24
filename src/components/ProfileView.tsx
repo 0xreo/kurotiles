@@ -31,6 +31,8 @@ import {
   resizeTileInSections,
 } from '../lib/gridEngine';
 import { useIsMobileViewport } from '../hooks/useIsMobileViewport';
+import { fileToDataUrl } from '../lib/cropImage';
+import { AvatarEditorModal, AvatarEditorMode } from './AvatarEditorModal';
 import { ProfileOwnerMenu } from './ProfileOwnerMenu';
 import { ProfileSidebar } from './ProfileSidebar';
 import { ProfileVisitorFooter } from './ProfileVisitorFooter';
@@ -91,6 +93,15 @@ export function ProfileView({
   const [saveStatus, setSaveStatus] = useState<DockSaveStatus>('idle');
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
   const [avatarUploadProgress, setAvatarUploadProgress] = useState<number | null>(null);
+  const [avatarModal, setAvatarModal] = useState<{
+    open: boolean;
+    mode: AvatarEditorMode;
+    file: File | null;
+  }>({
+    open: false,
+    mode: 'manage',
+    file: null,
+  });
   const [modal, setModal] = useState<ModalState>({
     open: false,
     mode: 'create',
@@ -123,6 +134,7 @@ export function ProfileView({
     setSelectedTileId(null);
     setShareModalOpen(false);
     setShareModalTab('share');
+    setAvatarModal({ open: false, mode: 'manage', file: null });
   }, [initialDocument.profile.handle, canEdit]);
 
   useEffect(() => {
@@ -351,37 +363,73 @@ export function ProfileView({
     void persistDocument(nextDoc);
   }
 
-  async function handleUploadAvatar(file: File) {
+  async function handleSaveCroppedAvatar(croppedFile: File) {
     if (!canEdit || avatarUploadProgress !== null) {
       return;
     }
-    const previewUrl = createPreviewUrl(file);
+
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+
+    if (isDemo) {
+      const dataUrl = await fileToDataUrl(croppedFile);
+      const nextDoc: ProfileDocument = {
+        ...latestDocRef.current,
+        profile: { ...latestDocRef.current.profile, avatarUrl: dataUrl },
+      };
+      latestDocRef.current = nextDoc;
+      setDoc(nextDoc);
+      onDocumentChange(nextDoc);
+      await commitSave(nextDoc);
+      showToast('Avatar updated');
+      return;
+    }
+
+    const previewUrl = createPreviewUrl(croppedFile);
     setAvatarPreviewUrl(previewUrl);
     setAvatarUploadProgress(0);
     activeUploadCountRef.current += 1;
     try {
-      const uploaded = await uploadImage(file, {
-        isDemo,
+      const uploaded = await uploadImage(croppedFile, {
+        isDemo: false,
         onProgress: (progress) => setAvatarUploadProgress(progress),
       });
       const nextDoc: ProfileDocument = {
-        ...doc,
-        profile: { ...doc.profile, avatarUrl: uploaded.url },
+        ...latestDocRef.current,
+        profile: { ...latestDocRef.current.profile, avatarUrl: uploaded.url },
       };
-      persistDocument(nextDoc, true);
+      latestDocRef.current = nextDoc;
+      setDoc(nextDoc);
+      onDocumentChange(nextDoc);
+      await commitSave(nextDoc);
       showToast('Avatar updated');
-    } catch (err) {
-      const message =
-        err instanceof Error && err.message.includes('30-image limit')
-          ? err.message
-          : 'Could not update avatar';
-      showToast(message, 'error');
     } finally {
       activeUploadCountRef.current = Math.max(0, activeUploadCountRef.current - 1);
       revokePreviewUrl(previewUrl);
       setAvatarPreviewUrl(null);
       setAvatarUploadProgress(null);
     }
+  }
+
+  async function handleRemoveAvatar() {
+    if (!canEdit) {
+      return;
+    }
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const nextDoc: ProfileDocument = {
+      ...latestDocRef.current,
+      profile: { ...latestDocRef.current.profile, avatarUrl: '' },
+    };
+    latestDocRef.current = nextDoc;
+    setDoc(nextDoc);
+    onDocumentChange(nextDoc);
+    await commitSave(nextDoc);
+    showToast('Photo removed');
   }
 
   const handleModalUploadImage = useCallback(
@@ -596,7 +644,12 @@ export function ProfileView({
             avatarUploadProgress={avatarUploadProgress}
             footerSlot={showVisitorFooter ? <ProfileVisitorFooter /> : undefined}
             onUpdateProfile={handleUpdateProfile}
-            onUploadAvatar={handleUploadAvatar}
+            onOpenAvatarManager={() =>
+              setAvatarModal({ open: true, mode: 'manage', file: null })
+            }
+            onAvatarFileSelected={(file) =>
+              setAvatarModal({ open: true, mode: 'crop', file })
+            }
             onResetDemo={() => void handleResetDemo()}
           />
 
@@ -676,6 +729,17 @@ export function ProfileView({
             onClose={() => setShareModalOpen(false)}
             onBeforeDownload={flushPendingSave}
             onShowcaseChange={handleShowcaseChange}
+          />
+
+          <AvatarEditorModal
+            open={avatarModal.open}
+            initialMode={avatarModal.mode}
+            initialFile={avatarModal.file}
+            currentAvatarUrl={doc.profile.avatarUrl}
+            displayName={doc.profile.displayName}
+            onClose={() => setAvatarModal({ open: false, mode: 'manage', file: null })}
+            onSaveCroppedFile={handleSaveCroppedAvatar}
+            onRemove={handleRemoveAvatar}
           />
 
           <TileEditorModal

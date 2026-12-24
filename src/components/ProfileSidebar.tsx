@@ -14,7 +14,9 @@ interface ProfileSidebarProps {
   avatarUploadProgress?: number | null;
   footerSlot?: ReactNode;
   onUpdateProfile: (patch: Partial<Profile>) => void;
-  onUploadAvatar: (file: File) => Promise<void>;
+  onOpenAvatarManager?: () => void;
+  onAvatarFileSelected?: (file: File) => void;
+  onUploadAvatar?: (file: File) => Promise<void>;
   onResetDemo: () => void;
 }
 
@@ -27,6 +29,8 @@ export function ProfileSidebar({
   avatarUploadProgress = null,
   footerSlot,
   onUpdateProfile,
+  onOpenAvatarManager,
+  onAvatarFileSelected,
   onUploadAvatar,
   onResetDemo,
 }: ProfileSidebarProps) {
@@ -44,7 +48,22 @@ export function ProfileSidebar({
       return;
     }
     setAvatarFailed(false);
-    await onUploadAvatar(file);
+    if (onAvatarFileSelected) {
+      onAvatarFileSelected(file);
+      return;
+    }
+    await onUploadAvatar?.(file);
+  }
+
+  function handleAvatarClick() {
+    if (!isEditMode || isUploading) {
+      return;
+    }
+    if (profile.avatarUrl && onOpenAvatarManager) {
+      onOpenAvatarManager();
+      return;
+    }
+    fileInputRef.current?.click();
   }
 
   return (
@@ -61,13 +80,10 @@ export function ProfileSidebar({
         <div className="relative group">
         <button
           type="button"
-          onClick={() => {
-            if (isEditMode) {
-              fileInputRef.current?.click();
-            }
-          }}
+          onClick={handleAvatarClick}
           disabled={!isEditMode || isUploading}
-          aria-label="Upload profile avatar"
+          title={isEditMode ? 'Edit photo' : undefined}
+          aria-label={isEditMode ? 'Edit profile photo' : 'Profile avatar'}
           className={`relative block rounded-full overflow-hidden bg-zinc-100 border border-black/5 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 ${
             isMobileFrame ? 'w-[104px] h-[104px]' : 'w-[148px] h-[148px]'
           } ${isEditMode ? 'cursor-pointer' : 'cursor-default'}`}
@@ -95,7 +111,7 @@ export function ProfileSidebar({
           ) : isEditMode ? (
             <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/45 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-xs font-medium">
               <Camera className="w-5 h-5" />
-              <span>Replace</span>
+              <span>Edit photo</span>
             </span>
           ) : null}
         </button>
@@ -103,7 +119,7 @@ export function ProfileSidebar({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
           onChange={handleFileChange}
           className="hidden"
           aria-label="Choose avatar image"
