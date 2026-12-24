@@ -16,7 +16,7 @@ import { BrandIcon } from './BrandIcon';
 import { InlineClaimForm } from './InlineClaimForm';
 import { KurotilesLogo } from './KurotilesLogo';
 import { ShowcaseSection } from './ShowcaseSection';
-import { GithubRepoLink } from './SiteHeader';
+import { GitHubRepoButton } from './GitHubRepoButton';
 
 interface LandingPageProps {
   currentUser: AuthUser | null;
@@ -386,7 +386,12 @@ export function LandingPage({
         className="min-h-[92vh] w-full bg-white relative overflow-hidden flex items-center justify-center"
       >
         <div className="absolute top-5 right-5 sm:top-6 sm:right-10 lg:right-16 z-20">
-          <GithubRepoLink />
+          <span className="hidden md:inline-flex">
+            <GitHubRepoButton expandOnHover label="Open source" />
+          </span>
+          <span className="inline-flex md:hidden">
+            <GitHubRepoButton expandOnHover={false} />
+          </span>
         </div>
         <div className="hidden lg:block pointer-events-none select-none" aria-hidden="true">
           <div

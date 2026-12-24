@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import { DEMO_HANDLE } from '@/services/profileService';
-import { KUROTILES_GITHUB_URL } from '@/lib/constants';
 import { useAppSession } from './AppSessionProvider';
+import { GitHubRepoButton } from './GitHubRepoButton';
 import { KurotilesLogo } from './KurotilesLogo';
 
 interface SiteHeaderProps {
@@ -15,29 +15,6 @@ interface SiteHeaderProps {
   currentHandle?: string;
   showDesktopSignOut?: boolean;
   showGithub?: boolean;
-}
-
-function GithubMarkIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="w-[22px] h-[22px]" aria-hidden="true">
-      <path d="M12 1.27a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-1.85c-3.05.66-3.7-1.47-3.7-1.47-.5-1.26-1.22-1.6-1.22-1.6-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.48-2.44-.28-5-1.22-5-5.43 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.02 1.13a10.5 10.5 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.51.22 2.63.11 2.91.7.77 1.13 1.75 1.13 2.95 0 4.22-2.57 5.14-5.02 5.42.39.34.74 1.01.74 2.04v3.02c0 .29.2.64.75.53A11 11 0 0 0 12 1.27Z" />
-    </svg>
-  );
-}
-
-export function GithubRepoLink({ className = '' }: { className?: string }) {
-  return (
-    <a
-      href={KUROTILES_GITHUB_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Kurotiles on GitHub"
-      title="Open source on GitHub"
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${className}`.trim()}
-    >
-      <GithubMarkIcon />
-    </a>
-  );
 }
 
 export function SiteHeader({
@@ -168,13 +145,13 @@ export function SiteHeader({
           {showGithub ? (
             <>
               <span className="h-4 w-px bg-zinc-200 shrink-0" aria-hidden="true" />
-              <GithubRepoLink />
+              <GitHubRepoButton expandOnHover label="Open source" />
             </>
           ) : null}
         </nav>
 
         <div className="flex items-center gap-1.5 md:hidden shrink-0">
-          {showGithub ? <GithubRepoLink /> : null}
+          {showGithub ? <GitHubRepoButton expandOnHover={false} /> : null}
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
