@@ -15,6 +15,7 @@ import { PLATFORM_REGISTRY } from '../lib/platforms';
 import { BrandIcon } from './BrandIcon';
 import { InlineClaimForm } from './InlineClaimForm';
 import { KurotilesLogo } from './KurotilesLogo';
+import { MapTileContent } from './MapTileContent';
 import { ShowcaseSection } from './ShowcaseSection';
 import { GitHubRepoButton } from './GitHubRepoButton';
 
@@ -403,17 +404,14 @@ export function LandingPage({
               initial={{ opacity: 0, y: 18, rotate: -6 }}
               animate={{ opacity: 1, y: 0, rotate: -4 }}
               transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-              className="w-[196px] rounded-[24px] bg-[#FEFCE8] border border-black/6 shadow-[0_14px_40px_rgba(0,0,0,0.06)] p-5 pointer-events-auto transition-transform duration-200 hover:-translate-y-1.5"
+              className="w-[212px] h-[164px] rounded-[24px] bg-[#EDF4EA] border border-black/6 shadow-[0_14px_40px_rgba(0,0,0,0.06)] overflow-hidden pointer-events-auto transition-transform duration-200 hover:-translate-y-1.5"
             >
-              <span className="w-10 h-10 rounded-[12px] bg-[#FACC15] text-zinc-900 inline-flex items-center justify-center shadow-xs">
-                <Coffee className="w-5 h-5" strokeWidth={2.2} />
-              </span>
-              <p className="mt-3.5 text-[14px] font-bold tracking-[-0.015em] text-zinc-900">
-                Support my art
-              </p>
-              <span className="mt-4 inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-[#6C7CFF] text-white text-[12px] font-semibold">
-                Support
-              </span>
+              <MapTileContent
+                label="Tokyo, Japan"
+                latitude={35.6762}
+                longitude={139.6503}
+                zoom={11}
+              />
             </motion.div>
           </div>
 
@@ -516,7 +514,7 @@ export function LandingPage({
               <p className="mt-3 text-[14px] font-bold tracking-[-0.015em] text-zinc-900">
                 My Thoughts
               </p>
-              <p className="text-[11.5px] text-zinc-500">@ananyasen</p>
+              <p className="text-[11.5px] text-zinc-500">@muskmelon</p>
               <span className="mt-3.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#55ACEE] text-white text-[11.5px] font-semibold">
                 <span>Follow</span>
                 <span className="opacity-85 tabular-nums">12k</span>
