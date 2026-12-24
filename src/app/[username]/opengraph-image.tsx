@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { DESKTOP_COLS, partitionIntoSections } from '@/lib/gridEngine';
+import { fetchSafeImageBuffer } from '@/lib/imageFetch';
 import { getProfileByUsername } from '@/lib/profile-server';
-import { safeFetchBuffer } from '@/lib/safeFetch';
 import { createSeedProfile } from '@/lib/seedData';
 import { Tile } from '@/types/kurotiles';
 
@@ -99,22 +99,6 @@ async function loadFonts(): Promise<LoadedFont[]> {
   return list;
 }
 
-async function readLocalTemplateBuffer(imageUrl: string): Promise<Buffer | null> {
-  if (!imageUrl.startsWith('/templates/')) {
-    return null;
-  }
-  const templatesDir = path.resolve(process.cwd(), 'public', 'templates');
-  const relativePath = imageUrl.slice('/templates/'.length);
-  if (!relativePath || relativePath.includes('..') || relativePath.includes('\\')) {
-    return null;
-  }
-  const resolved = path.resolve(templatesDir, relativePath);
-  if (!resolved.startsWith(`${templatesDir}${path.sep}`)) {
-    return null;
-  }
-  return readFile(resolved);
-}
-
 async function fetchImageAsPngDataUri(
   imageUrl: string | null | undefined,
   width: number,
@@ -125,14 +109,13 @@ async function fetchImageAsPngDataUri(
   }
 
   try {
-    const localBuffer = await readLocalTemplateBuffer(imageUrl);
-    const buffer =
-      localBuffer ??
-      (await safeFetchBuffer(imageUrl, {
-        maxBytes: 3 * 1024 * 1024,
-        timeoutMs: 2500,
-        requireHttps: true,
-      }));
+    const buffer = await fetchSafeImageBuffer(imageUrl, {
+      maxBytes: 3 * 1024 * 1024,
+      timeoutMs: 2500,
+    });
+    if (!buffer) {
+      return null;
+    }
     const scale = Math.max(width, height) > 380 ? 380 / Math.max(width, height) : 1;
     const targetW = Math.max(1, Math.round(width * scale));
     const targetH = Math.max(1, Math.round(height * scale));

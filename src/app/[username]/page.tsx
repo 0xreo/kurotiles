@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Metadata } from 'next';
 import { getProfileByUsername } from '@/lib/profile-server';
 import { ProfileRouteClient } from '@/components/ProfileRouteClient';
@@ -45,10 +46,22 @@ export async function generateMetadata({
   const description =
     profileDoc.profile.bio.trim().slice(0, 160) ||
     `${title} (@${profileDoc.profile.handle}) on Kurotiles.`;
+  const iconVersion = createHash('sha256')
+    .update(`${profileDoc.profile.avatarUrl ?? ''}|${profileDoc.profile.displayName}`)
+    .digest('hex')
+    .slice(0, 8);
+  const encodedUsername = encodeURIComponent(profileDoc.profile.handle);
+  const circleIconUrl = `/api/profiles/${encodedUsername}/icon?v=${iconVersion}`;
+  const appleIconUrl = `/api/profiles/${encodedUsername}/icon?shape=square&v=${iconVersion}`;
 
   return {
     title,
     description,
+    icons: {
+      icon: [{ url: circleIconUrl, type: 'image/png', sizes: '128x128' }],
+      shortcut: [circleIconUrl],
+      apple: [{ url: appleIconUrl, type: 'image/png', sizes: '180x180' }],
+    },
     openGraph: {
       title,
       description,
