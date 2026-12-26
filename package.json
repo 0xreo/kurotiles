@@ -5,7 +5,7 @@
   "license": "FSL-1.1-MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/0xreo/kurotiles"
+    "url": "https://github.com/costratum/kurotiles"
   },
   "scripts": {
     "dev": "next dev --port 3000",

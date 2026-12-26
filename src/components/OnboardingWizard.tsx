@@ -334,7 +334,7 @@ export function OnboardingWizard({
                       }`}
                     >
                       <span className="text-[15.5px] font-semibold text-[#0F0F11] dark:text-zinc-300 select-none shrink-0">
-                        kurotiles.app/
+                        kurotiles.xyz/
                       </span>
                       <input
                         id="onboarding-handle"
@@ -390,7 +390,7 @@ export function OnboardingWizard({
                     How would you like to start?
                   </h1>
                   <p className="mt-1.5 text-[14.5px] text-zinc-500 dark:text-zinc-400">
-                    Creating <span className="font-semibold text-zinc-900 dark:text-zinc-100">kurotiles.app/{normalizedHandle}</span>
+                    Creating <span className="font-semibold text-zinc-900 dark:text-zinc-100">kurotiles.xyz/{normalizedHandle}</span>
                   </p>
 
                   <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">

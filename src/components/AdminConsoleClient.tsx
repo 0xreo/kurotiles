@@ -755,7 +755,7 @@ export function AdminConsoleClient({
                 <p className="font-semibold text-zinc-900 dark:text-zinc-50">This permanently deletes:</p>
                 <p>Account: {purgeTarget.email}</p>
                 {purgeTarget.profile ? (
-                  <p>Public page: kurotiles.app/{purgeTarget.profile.username}</p>
+                  <p>Public page: kurotiles.xyz/{purgeTarget.profile.username}</p>
                 ) : (
                   <p>Public page: None claimed</p>
                 )}

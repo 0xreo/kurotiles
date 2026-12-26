@@ -33,7 +33,7 @@ export async function generateMetadata({
   const profileDoc = await getProfileByUsername(normalized);
   if (!profileDoc) {
     const title = `@${normalized}`;
-    const description = `Claim kurotiles.app/${normalized} on Kurotiles.`;
+    const description = `Claim kurotiles.xyz/${normalized} on Kurotiles.`;
     return {
       title,
       description,

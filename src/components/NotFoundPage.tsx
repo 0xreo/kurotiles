@@ -21,7 +21,7 @@ export function NotFoundPage({ username, onClaim }: NotFoundPageProps) {
       >
         <KurotilesLogo size="md" />
         <p className="mt-6 text-[13px] font-semibold text-zinc-400 dark:text-zinc-500">
-          kurotiles.app/{username}
+          kurotiles.xyz/{username}
         </p>
         <h1 className="mt-2 text-[32px] font-extrabold tracking-[-0.035em] text-[#0F0F11] dark:text-zinc-50 text-balance">
           This handle is free.

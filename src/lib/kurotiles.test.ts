@@ -70,7 +70,7 @@ test('validateHandle enforces pattern and reserved slugs', () => {
 });
 
 test('isValidEmail validates basic email format', () => {
-  assert.equal(isValidEmail('ananya@kurotiles.app'), true);
+  assert.equal(isValidEmail('ananya@kurotiles.xyz'), true);
   assert.equal(isValidEmail('invalid-email'), false);
   assert.equal(isValidEmail(''), false);
 });

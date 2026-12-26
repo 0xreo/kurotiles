@@ -538,12 +538,12 @@ function getTextCardStyle(
 
 function extractDomainLabel(rawUrl: string | undefined): string {
   if (!rawUrl) {
-    return 'kurotiles.app';
+    return 'kurotiles.xyz';
   }
   try {
     return new URL(rawUrl).hostname.replace(/^www\./, '');
   } catch {
-    return 'kurotiles.app';
+    return 'kurotiles.xyz';
   }
 }
 

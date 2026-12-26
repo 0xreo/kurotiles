@@ -86,7 +86,7 @@ export function ShareModal({
   onBeforeDownload,
   onShowcaseChange,
 }: ShareModalProps) {
-  const [origin, setOrigin] = useState('https://kurotiles.app');
+  const [origin, setOrigin] = useState('https://kurotiles.xyz');
   const [activeTab, setActiveTab] = useState<ShareModalTab>(initialTab);
   const [copied, setCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);

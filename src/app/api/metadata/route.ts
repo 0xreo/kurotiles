@@ -353,7 +353,7 @@ export async function POST(request: NextRequest) {
       signal: controller.signal,
       headers: {
         'User-Agent':
-          'Mozilla/5.0 (compatible; KurotilesBot/1.0; +https://kurotiles.app)',
+          'Mozilla/5.0 (compatible; KurotilesBot/1.0; +https://kurotiles.xyz)',
         Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
       },
     });

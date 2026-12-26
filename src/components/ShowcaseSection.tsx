@@ -1054,7 +1054,7 @@ export function ShowcaseSection() {
             <div className="px-4 py-1 rounded-full bg-white dark:bg-[#18181D] border border-black/6 dark:border-white/[0.08] text-[12px] font-medium text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1.5 truncate max-w-[260px]">
               <Lock className="w-3 h-3 text-zinc-400 dark:text-zinc-500 shrink-0" aria-hidden="true" />
               <span className="truncate">
-                kurotiles.app/
+                kurotiles.xyz/
                 <span className="text-zinc-900 dark:text-zinc-100 font-semibold">{activePersona.handle}</span>
               </span>
             </div>

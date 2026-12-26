@@ -193,7 +193,7 @@ export function ProfileSidebar({
           }`}
         >
           <span className={`font-medium ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
-            kurotiles.app/{profile.handle}
+            kurotiles.xyz/{profile.handle}
           </span>
           {isEditMode && isDemo ? (
             <>

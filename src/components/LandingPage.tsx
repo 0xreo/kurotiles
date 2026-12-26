@@ -44,7 +44,7 @@ const HOW_IT_WORKS_STEPS = [
   {
     number: '01',
     title: 'Claim your link',
-    body: 'Reserve a short kurotiles.app address in seconds with live availability checks.',
+    body: 'Reserve a short kurotiles.xyz address in seconds with live availability checks.',
   },
   {
     number: '02',
